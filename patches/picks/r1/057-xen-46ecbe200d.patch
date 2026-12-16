@@ -1,0 +1,30 @@
+From 46ecbe200de58a2d2cf0c27a9e7ea96d3a1af7ed Mon Sep 17 00:00:00 2001
+From: Lvyana-ren <oldnisa@gmail.com>
+Date: Tue, 10 Nov 2026 12:03:27 +0700
+Subject: [PATCH] devfreq: fix double free after registered device cleanup
+
+---
+ drivers/devfreq/devfreq.c | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/devfreq/devfreq.c b/drivers/devfreq/devfreq.c
+index 15094312fa23..0dc3cf923541 100644
+--- a/drivers/devfreq/devfreq.c
++++ b/drivers/devfreq/devfreq.c
+@@ -639,9 +639,15 @@ struct devfreq *devfreq_add_device(struct device *dev,
+ 	mutex_unlock(&devfreq_list_lock);
+ 
+ 	device_unregister(&devfreq->dev);
++	/* The device release callback owns devfreq after device_register(). */
++	return ERR_PTR(err);
+ err_dev:
+-	if (devfreq)
++	/* device_register() failed: release callback will not run. */
++	if (devfreq) {
++		mutex_destroy(&devfreq->lock);
++		mutex_destroy(&devfreq->event_lock);
+ 		kfree(devfreq);
++	}
+ err_out:
+ 	return ERR_PTR(err);
+ }

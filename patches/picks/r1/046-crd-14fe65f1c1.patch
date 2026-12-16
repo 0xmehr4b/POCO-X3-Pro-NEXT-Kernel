@@ -1,0 +1,39 @@
+From 14fe65f1c137d1dfe4657db634434f29a8715331 Mon Sep 17 00:00:00 2001
+From: Demon000 <demonsingur@gmail.com>
+Date: Tue, 9 Nov 2021 21:45:17 +0530
+Subject: [PATCH] msm: vidc: Fix iteration over vote data
+
+Signed-off-by: Forenche <prahul2003@gmail.com>
+Signed-off-by: Jebaitedneko <Jebaitedneko@gmail.com>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ .../media/platform/msm/vidc/governors/msm_vidc_ar50_dyn_gov.c   | 2 +-
+ drivers/media/platform/msm/vidc/governors/msm_vidc_dyn_gov.c    | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/media/platform/msm/vidc/governors/msm_vidc_ar50_dyn_gov.c b/drivers/media/platform/msm/vidc/governors/msm_vidc_ar50_dyn_gov.c
+index fdf2b7ef06510..f4e8c89afbb07 100644
+--- a/drivers/media/platform/msm/vidc/governors/msm_vidc_ar50_dyn_gov.c
++++ b/drivers/media/platform/msm/vidc/governors/msm_vidc_ar50_dyn_gov.c
+@@ -891,7 +891,7 @@ static int __get_target_freq(struct devfreq *dev, unsigned long *freq)
+ 		goto exit;
+ 
+ 	for (c = 0; c < vidc_data->data_count; ++c) {
+-		if (vidc_data->data->power_mode == VIDC_POWER_TURBO) {
++		if (vidc_data->data[c].power_mode == VIDC_POWER_TURBO) {
+ 			ab_kbps = INT_MAX;
+ 			goto exit;
+ 		}
+diff --git a/drivers/media/platform/msm/vidc/governors/msm_vidc_dyn_gov.c b/drivers/media/platform/msm/vidc/governors/msm_vidc_dyn_gov.c
+index c434e864d6da3..f00830df29da8 100644
+--- a/drivers/media/platform/msm/vidc/governors/msm_vidc_dyn_gov.c
++++ b/drivers/media/platform/msm/vidc/governors/msm_vidc_dyn_gov.c
+@@ -933,7 +933,7 @@ static int __get_target_freq(struct devfreq *dev, unsigned long *freq)
+ 		goto exit;
+ 
+ 	for (c = 0; c < vidc_data->data_count; ++c) {
+-		if (vidc_data->data->power_mode == VIDC_POWER_TURBO) {
++		if (vidc_data->data[c].power_mode == VIDC_POWER_TURBO) {
+ 			ab_kbps = INT_MAX;
+ 			goto exit;
+ 		}

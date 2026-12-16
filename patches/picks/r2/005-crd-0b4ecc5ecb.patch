@@ -1,0 +1,28 @@
+From 0b4ecc5ecbe61772c6f7b652317ad10c4818db11 Mon Sep 17 00:00:00 2001
+From: Randall Huang <huangrandall@google.com>
+Date: Tue, 29 Dec 2020 15:24:56 +0800
+Subject: [PATCH] scsi/ufs: fix off-by-one error when printing err stat
+
+The initial value of pos is zero.
+This causes UFS driver to access err_hist->reg[-1].
+
+Bug: 174649668
+Signed-off-by: Randall Huang <huangrandall@google.com>
+Change-Id: I4f0bc416ae8f52bf4e4f88ba84a8db98513e165b
+---
+ drivers/scsi/ufs/ufshcd.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/drivers/scsi/ufs/ufshcd.c b/drivers/scsi/ufs/ufshcd.c
+index 1bef524e1e2cf..c80c44d07ad3e 100644
+--- a/drivers/scsi/ufs/ufshcd.c
++++ b/drivers/scsi/ufs/ufshcd.c
+@@ -889,7 +889,7 @@ static void ufshcd_print_uic_err_hist(struct ufs_hba *hba,
+ 		return;
+ 
+ 	for (i = 0; i < UIC_ERR_REG_HIST_LENGTH; i++) {
+-		int p = (i + err_hist->pos - 1) % UIC_ERR_REG_HIST_LENGTH;
++		int p = (i + err_hist->pos) % UIC_ERR_REG_HIST_LENGTH;
+ 
+ 		if (err_hist->reg[p] == 0)
+ 			continue;

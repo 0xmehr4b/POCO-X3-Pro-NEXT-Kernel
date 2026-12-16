@@ -1,0 +1,45 @@
+From 81609e0799157a4d50498d119c8d6874f5fea70d Mon Sep 17 00:00:00 2001
+From: Chris Lew <clew@codeaurora.org>
+Date: Fri, 6 Nov 2020 14:37:02 -0800
+Subject: [PATCH] soc: qcom: smp2p: Add memory barrier for irq_pending
+
+There is a very tight race where the irq_retrigger function is run
+on one cpu and the actual retrigger softirq is running on a second
+cpu. When this happens, there may be a chance that the second cpu
+will not see the updated irq_pending value from first cpu.
+
+Add a memory barrier to ensure that irq_pending is read correctly.
+
+Change-Id: I3dd185decc4f050bd57c0b6558f417ead2a3aa5a
+Signed-off-by: Chris Lew <clew@codeaurora.org>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/soc/qcom/smp2p.c | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/drivers/soc/qcom/smp2p.c b/drivers/soc/qcom/smp2p.c
+index 7f833f90ee6e3..f6e99213a5400 100644
+--- a/drivers/soc/qcom/smp2p.c
++++ b/drivers/soc/qcom/smp2p.c
+@@ -271,6 +271,9 @@ static void qcom_smp2p_notify_in(struct qcom_smp2p *smp2p)
+ 
+ 		status = val ^ entry->last_value;
+ 		entry->last_value = val;
++
++		/* Ensure irq_pending is read correctly */
++		mb();
+ 		status |= *entry->irq_pending;
+ 
+ 		/* No changes of this entry? */
+@@ -392,6 +395,11 @@ static int smp2p_retrigger_irq(struct irq_data *irqd)
+ 	SMP2P_INFO("%d: %s: %lu\n", entry->smp2p->remote_pid, entry->name, irq);
+ 	set_bit(irq, entry->irq_pending);
+ 
++	/* Ensure irq_pending is visible to all cpus that retried interrupt
++	 * can run on
++	 */
++	mb();
++
+ 	return 0;
+ }
+ 

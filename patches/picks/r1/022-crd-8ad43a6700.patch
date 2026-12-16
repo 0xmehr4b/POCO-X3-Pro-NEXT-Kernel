@@ -1,0 +1,24 @@
+From 8ad43a6700556b4ad8532caa8e0b8d8d166b855a Mon Sep 17 00:00:00 2001
+From: Sultan Alsawaf <sultan@kerneltoast.com>
+Date: Tue, 12 Jan 2021 00:24:08 -0800
+Subject: [PATCH] ASoC: dsp: voice_mhi: Fix uninitialized variable usage
+
+Signed-off-by: Sultan Alsawaf <sultan@kerneltoast.com>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ techpack/audio/dsp/voice_mhi.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/techpack/audio/dsp/voice_mhi.c b/techpack/audio/dsp/voice_mhi.c
+index 1397b6d4fae50..eeaa073efebce 100644
+--- a/techpack/audio/dsp/voice_mhi.c
++++ b/techpack/audio/dsp/voice_mhi.c
+@@ -437,7 +437,7 @@ static int voice_mhi_pcie_up_callback(struct mhi_device *voice_mhi_dev,
+ static void voice_mhi_pcie_down_callback(struct mhi_device *voice_mhi_dev)
+ {
+ 	dma_addr_t iova;
+-	struct device *md;
++	struct device *md = NULL;
+ 
+ 	mutex_lock(&voice_mhi_lcl.mutex);
+ 

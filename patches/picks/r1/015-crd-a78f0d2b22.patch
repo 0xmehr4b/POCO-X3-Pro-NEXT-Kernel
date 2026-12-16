@@ -1,0 +1,31 @@
+From a78f0d2b225a4f9ccf14014cbd0816ea98b067d6 Mon Sep 17 00:00:00 2001
+From: Sultan Alsawaf <sultan@kerneltoast.com>
+Date: Sun, 21 Nov 2021 00:44:24 +0530
+Subject: [PATCH] msm: kgsl: Don't try to wait for fences that have been
+ signaled
+
+Trying to wait for fences that have already been signaled incurs a high
+setup cost, since dynamic memory allocation must be used. Avoiding this
+overhead when it isn't needed improves performance.
+
+Signed-off-by: Sultan Alsawaf <sultan@kerneltoast.com>
+---
+ drivers/gpu/msm/kgsl_sync.c | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/drivers/gpu/msm/kgsl_sync.c b/drivers/gpu/msm/kgsl_sync.c
+index 58e94dc57d092..9e05b8771caf7 100644
+--- a/drivers/gpu/msm/kgsl_sync.c
++++ b/drivers/gpu/msm/kgsl_sync.c
+@@ -509,6 +509,11 @@ struct kgsl_sync_fence_cb *kgsl_sync_fence_async_wait(int fd,
+ 	if (fence == NULL)
+ 		return ERR_PTR(-EINVAL);
+ 
++	if (test_bit(DMA_FENCE_FLAG_SIGNALED_BIT, &fence->flags)) {
++		dma_fence_put(fence);
++		return NULL;
++	}
++
+ 	/* create the callback */
+ 	kcb = kzalloc(sizeof(*kcb), GFP_ATOMIC);
+ 	if (kcb == NULL) {

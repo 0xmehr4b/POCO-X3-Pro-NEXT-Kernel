@@ -1,0 +1,37 @@
+From 08990cb0e4a413a04c29090e99f07ea811f9ccf1 Mon Sep 17 00:00:00 2001
+From: Arun Prakash <app@codeaurora.org>
+Date: Fri, 23 Aug 2019 17:02:06 +0530
+Subject: [PATCH] soc: qcom: smp2p: keeping inbound entry on freeze
+
+Avoiding inbound entry release during freeze callback
+to keep the irq domain as it is.Resetting inbound
+last value.
+
+Change-Id: Ic5374fa8094d0f4de914076cef348469158b4012
+Signed-off-by: Arun Prakash <app@codeaurora.org>
+Signed-off-by: Panchajanya1999 <panchajanya@azure-dev.live>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/soc/qcom/smp2p.c | 2 --
+ 1 file changed, 2 deletions(-)
+
+diff --git a/drivers/soc/qcom/smp2p.c b/drivers/soc/qcom/smp2p.c
+index f6e99213a5400..15b031094bb29 100644
+--- a/drivers/soc/qcom/smp2p.c
++++ b/drivers/soc/qcom/smp2p.c
+@@ -772,7 +772,6 @@ static int qcom_smp2p_restore(struct device *dev)
+ 	}
+ 	wakeup_source_init(&smp2p->ws, "smp2p");
+ 
+-	enable_irq_wake(smp2p->irq);
+ 	/* Kick the outgoing edge after allocating entries */
+ 	qcom_smp2p_kick(smp2p);
+ 
+@@ -789,7 +788,6 @@ static int qcom_smp2p_freeze(struct device *dev)
+ 	struct smp2p_entry *entry;
+ 	struct smp2p_entry *next_entry;
+ 
+-	disable_irq_wake(smp2p->irq);
+ 	/* Walk through the out bound list and release state and entry */
+ 	list_for_each_entry_safe(entry, next_entry, &smp2p->outbound, node) {
+ 		qcom_smem_state_unregister(entry->state);

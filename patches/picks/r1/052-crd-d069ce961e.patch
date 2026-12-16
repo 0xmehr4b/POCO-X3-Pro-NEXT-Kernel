@@ -1,0 +1,42 @@
+From d069ce961e1b8f871d9959e0c20ad879ae8320a6 Mon Sep 17 00:00:00 2001
+From: Kamal Agrawal <kamaagra@codeaurora.org>
+Date: Wed, 13 Jan 2021 09:14:19 +0530
+Subject: [PATCH] msm: kgsl: Remove debugfs directory inside lock
+
+In kgsl_process_private_close, debugfs directory is removed after mutex
+is unlocked. Considering this, a race can be created between
+kgsl_process_private_close and kgsl_process_init_debugfs. Fix it by
+moving debugfs directory removal inside lock.
+
+Change-Id: Ida65ab8a3825d8c695c56556860495cce853117c
+Signed-off-by: Kamal Agrawal <kamaagra@codeaurora.org>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/gpu/msm/kgsl.c | 9 ++++-----
+ 1 file changed, 4 insertions(+), 5 deletions(-)
+
+diff --git a/drivers/gpu/msm/kgsl.c b/drivers/gpu/msm/kgsl.c
+index 4891bd70ea53c..098d234d88f1e 100644
+--- a/drivers/gpu/msm/kgsl.c
++++ b/drivers/gpu/msm/kgsl.c
+@@ -1138,16 +1138,15 @@ static void kgsl_process_private_close(struct kgsl_device_private *dev_priv,
+ 	list_del(&private->list);
+ 	spin_unlock(&kgsl_driver.proclist_lock);
+ 
++	debugfs_remove_recursive(private->debug_root);
++
+ 	/*
+-	 * Unlock the mutex before releasing the memory and the debugfs
+-	 * nodes - this prevents deadlocks with the IOMMU and debugfs
+-	 * locks.
++	 * Unlock the mutex before releasing the memory - this prevents a
++	 * deadlock with the IOMMU mutex if a page fault occurs.
+ 	 */
+ 	mutex_unlock(&kgsl_driver.process_mutex);
+ 
+ 	process_release_memory(private);
+-	debugfs_remove_recursive(private->debug_root);
+-
+ 	kgsl_process_private_put(private);
+ }
+ 

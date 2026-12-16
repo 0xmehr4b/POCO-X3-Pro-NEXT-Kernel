@@ -1,0 +1,58 @@
+From e8cd612c65adacd049f68940673a46fd0485fe80 Mon Sep 17 00:00:00 2001
+From: Jaegeuk Kim <jaegeuk@google.com>
+Date: Mon, 1 Jun 2020 21:07:09 -0700
+Subject: [PATCH] scsi: ufs: Fix pm_runtime count in reset flow
+
+ufshcd_probe_hba() puts pm_runtime all the time. So, during the reset flow,
+we need to get one.
+
+pm_runtime_get_sync (1)
+ufshcd_async_scan
+pm_runtime_get_sync (2)
+ufshcd_hold_all
+ufshcd_probe_hba
+ - pm_runtime_put_sync (1)
+ - ufshcd_reset_and_restore
+   - ufshcd_detect_device
+    - ufshcd_host_reset_and_restore
+       - ufshcd_probe_hba
+       - pm_runtime_put_sync (0)
+
+ufshcd_release_all
+pm_runtime_put_sync (-1)
+
+Bug: 157744625
+Signed-off-by: Jaegeuk Kim <jaegeuk@google.com>
+Change-Id: I2d5696d6143842790fa25218beda12b71cfcc1d6
+Signed-off-by: Yaroslav Furman <yaro330@gmail.com>
+---
+ drivers/scsi/ufs/ufshcd.c | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/scsi/ufs/ufshcd.c b/drivers/scsi/ufs/ufshcd.c
+index 7d55abe442e58..29eda7e5a5a91 100644
+--- a/drivers/scsi/ufs/ufshcd.c
++++ b/drivers/scsi/ufs/ufshcd.c
+@@ -7989,8 +7989,12 @@ static int ufshcd_host_reset_and_restore(struct ufs_hba *hba)
+ 	ufshcd_set_clk_freq(hba, true);
+ 
+ 	err = ufshcd_hba_enable(hba);
+-	if (err)
++	if (err) {
++		/* ufshcd_probe_hba() will put it */
++		if (!ufshcd_eh_in_progress(hba) && !hba->pm_op_in_progress)
++			pm_runtime_put_sync(hba->dev);
+ 		goto out;
++	}
+ 
+ 	/* Establish the link again and restore the device */
+ 	err = ufshcd_probe_hba(hba);
+@@ -8041,6 +8045,8 @@ static int ufshcd_reset_and_restore(struct ufs_hba *hba)
+ 	ufshcd_enable_irq(hba);
+ 
+ 	do {
++		if (!ufshcd_eh_in_progress(hba) && !hba->pm_op_in_progress)
++			pm_runtime_get_sync(hba->dev);
+ 		err = ufshcd_detect_device(hba);
+ 	} while (err && --retries);
+ 

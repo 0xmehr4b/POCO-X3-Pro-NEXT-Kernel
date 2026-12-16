@@ -1,0 +1,29 @@
+From 3886056bf15c85034dcc2ec36bf4d70c8c9ca56b Mon Sep 17 00:00:00 2001
+From: Aniket Randive <arandive@codeaurora.org>
+Date: Wed, 11 Aug 2021 11:27:31 +0530
+Subject: [PATCH] Serial: msm_geni_serial: Use correct condition for device
+ suspend check
+
+Check the device is suspended or not by using the proper condition and
+return true if usage count is zero and status of runtime PM is suspended.
+
+Change-Id: Id7d99959966871da2a1bb405deb9d29cba1df408
+Signed-off-by: Aniket Randive <arandive@codeaurora.org>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/tty/serial/msm_geni_serial.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/drivers/tty/serial/msm_geni_serial.c b/drivers/tty/serial/msm_geni_serial.c
+index 68232a377fd44..c2a1cbb644feb 100644
+--- a/drivers/tty/serial/msm_geni_serial.c
++++ b/drivers/tty/serial/msm_geni_serial.c
+@@ -476,7 +476,7 @@ static bool device_pending_suspend(struct uart_port *uport)
+ {
+ 	int usage_count = atomic_read(&uport->dev->power.usage_count);
+ 
+-	return (pm_runtime_status_suspended(uport->dev) || !usage_count);
++	return (pm_runtime_status_suspended(uport->dev) && !usage_count);
+ }
+ 
+ static bool check_transfers_inflight(struct uart_port *uport)

@@ -1,0 +1,48 @@
+From 30b529f08a0b81938ff6a82f504eb33759aef232 Mon Sep 17 00:00:00 2001
+From: Randall Huang <huangrandall@google.com>
+Date: Mon, 13 Apr 2020 17:28:26 +0800
+Subject: [PATCH] scsi: ufs: Avoid race condition between reinit and suspend
+
+In rtb log,
+
+[0.846068] [259400502] : LOGK_READL ufs_qcom_suspend
+[0.846069] [259400523] : LOGK_WRITEL ufs_qcom_suspend
+[0.847777] [259433318] : LOGK_WRITEL ufshcd_host_reset_and_restore
+[0.847780] [259433389] : LOGK_READL ufshcd_host_reset_and_restore
+
+This causes ufshcd reinit failure.
+Add rm_runtime_get_sync() to avoid entering runtime_suspend.
+
+Also use ufshcd_reset_and_restore to follow ufshcd_err_handler()
+design.
+
+Bug: 151321015
+Test: Fault injection
+Signed-off-by: Randall Huang <huangrandall@google.com>
+Change-Id: I2a0ce8cb8b518794f6f5f6cad7cfb08f12807b06
+---
+ drivers/scsi/ufs/ufshcd.c | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/scsi/ufs/ufshcd.c b/drivers/scsi/ufs/ufshcd.c
+index c7b6025eeffc4..323918d1547c0 100644
+--- a/drivers/scsi/ufs/ufshcd.c
++++ b/drivers/scsi/ufs/ufshcd.c
+@@ -9130,14 +9130,16 @@ static void ufshcd_async_scan(void *data, async_cookie_t cookie)
+ 	 * Don't allow clock gating and hibern8 enter for faster device
+ 	 * detection.
+ 	 */
++	pm_runtime_get_sync(hba->dev);
+ 	ufshcd_hold_all(hba);
+ 	ret = ufshcd_probe_hba(hba);
+ 	while (ret && retry) {
+ 		pr_err("%s failed. Err = %d. Retry %d\n", __func__, ret, retry);
+-		ret = ufshcd_host_reset_and_restore(hba);
++		ret = ufshcd_reset_and_restore(hba);
+ 		retry--;
+ 	}
+ 	ufshcd_release_all(hba);
++	pm_runtime_put_sync(hba->dev);
+ 
+ 	ufshcd_extcon_register(hba);
+ }

@@ -1,0 +1,67 @@
+From db02b9f10fdeabb61efa81b9d65df4392fbc32db Mon Sep 17 00:00:00 2001
+From: chenqiwu <chenqiwu@xiaomi.com>
+Date: Mon, 30 Dec 2019 10:07:34 +0800
+Subject: [PATCH] ANDROID: drivers base/arch_topology: avoid a stuck risk when
+ cpufreq policy free
+
+detect_share_cap_flag() calls cpufreq_cpu_get() to get cpufreq
+policy for each possible cpu, meanwhile, it also increments the
+kobject reference count of policy to mark it busy. However, a
+corresponding call to cpufreq_cpu_put() is ignored to decrement
+the kobject reference count back, which may lead to a potential
+stuck risk that percpu cpuhp thread deadly waits for dropping
+of kobject refcount when percpu cpufreq policy free.
+
+The call trace of stuck risk could be:
+cpufreq_online()  //If cpufreq initialization failed, goto out_free_policy.
+    ->cpufreq_policy_free()     //Do cpufreq_policy free.
+        ->cpufreq_policy_put_kobj()
+            ->kobject_put()       //Skip if policy kfref count is not 1.
+                ->cpufreq_sysfs_release()
+                    ->complete()  //Complete policy->kobj_unregister.
+                ->wait_for_completion() //Wait for policy->kobj_unregister.
+
+With this patch, the cpuhp thread can be easily exercised by
+attempting to force an unbind of the CPUfreq driver.
+
+Bug: 120440300
+Bug: 147378688
+Signed-off-by: chenqiwu <chenqiwu@xiaomi.com>
+Signed-off-by: qiwu chen <qiwuchen55@gmail.com>
+Signed-off-by: Quentin Perret <qperret@google.com>
+Change-Id: I976fc697d4090324877b28fdb5bb5a5b63f6d947
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/base/arch_topology.c | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/drivers/base/arch_topology.c b/drivers/base/arch_topology.c
+index 6bb4f2571f89b..78c741b19397f 100644
+--- a/drivers/base/arch_topology.c
++++ b/drivers/base/arch_topology.c
+@@ -228,20 +228,25 @@ int detect_share_cap_flag(void)
+ 		if (cpumask_equal(cpu_cpu_mask(cpu),
+ 				  policy->related_cpus)) {
+ 			share_cap_level = share_cap_die;
++			cpufreq_cpu_put(policy);
+ 			continue;
+ 		}
+ 
+ 		if (cpumask_equal(topology_core_cpumask(cpu),
+ 				  policy->related_cpus)) {
+ 			share_cap_level = share_cap_core;
++			cpufreq_cpu_put(policy);
+ 			continue;
+ 		}
+ 
+ 		if (cpumask_equal(topology_sibling_cpumask(cpu),
+ 				  policy->related_cpus)) {
+ 			share_cap_level = share_cap_thread;
++			cpufreq_cpu_put(policy);
+ 			continue;
+ 		}
++
++		cpufreq_cpu_put(policy);
+ 	}
+ 
+ 	if (share_cap != share_cap_level) {

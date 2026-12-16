@@ -1,0 +1,67 @@
+From 75fc84117e7ba0c1dbc0af5d514988016e947297 Mon Sep 17 00:00:00 2001
+From: Sudeep Holla <sudeep.holla@arm.com>
+Date: Wed, 21 Dec 2016 17:54:22 +0000
+Subject: [PATCH] FROMLIST: cpu: fix cache warnings when resuming from deep
+ suspend
+
+Fixes the following errors on resume:
+[  288.105823] cache: parent cpu1 should not be sleeping
+[  288.107089] cache: parent cpu2 should not be sleeping
+[  288.108234] cache: parent cpu3 should not be sleeping
+[  288.109441] cache: parent cpu4 should not be sleeping
+[  288.110022] cache: parent cpu5 should not be sleeping
+[  288.110591] cache: parent cpu6 should not be sleeping
+[  288.111235] cache: parent cpu7 should not be sleeping
+
+(am from https://patchwork.kernel.org/patch/9483273/)
+
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/base/cpu.c         | 14 +++++++++++++-
+ include/linux/cpuhotplug.h |  1 +
+ 2 files changed, 14 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/base/cpu.c b/drivers/base/cpu.c
+index 11d91adf34f5d..ce8a8c7794205 100644
+--- a/drivers/base/cpu.c
++++ b/drivers/base/cpu.c
+@@ -435,6 +435,16 @@ static int cpu_uevent(struct device *dev, struct kobj_uevent_env *env)
+ }
+ #endif
+ 
++static int cpu_dev_pm_unset_is_prepared(unsigned int cpu)
++{
++	struct device *cpu_dev = get_cpu_device(cpu);
++
++	if (cpu_dev)
++		cpu_dev->power.is_prepared = false;
++
++	return 0;
++}
++
+ /*
+  * register_cpu - Setup a sysfs device for a CPU.
+  * @cpu - cpu->hotpluggable field set to 1 will generate a control file in
+@@ -469,7 +479,9 @@ int register_cpu(struct cpu *cpu, int num)
+ 	register_cpu_under_node(num, cpu_to_node(num));
+ 	dev_pm_qos_expose_latency_limit(&cpu->dev, 0);
+ 
+-	return 0;
++	return cpuhp_setup_state_nocalls(CPUHP_CPUDEV_PM_PREPARE,
++				"base/cpu/dev_pm:prepare",
++				cpu_dev_pm_unset_is_prepared, NULL);
+ }
+ 
+ struct device *get_cpu_device(unsigned cpu)
+diff --git a/include/linux/cpuhotplug.h b/include/linux/cpuhotplug.h
+index 528a2afacbad2..835729b67ff46 100644
+--- a/include/linux/cpuhotplug.h
++++ b/include/linux/cpuhotplug.h
+@@ -70,6 +70,7 @@ enum cpuhp_state {
+ 	CPUHP_SLAB_PREPARE,
+ 	CPUHP_MD_RAID5_PREPARE,
+ 	CPUHP_RCUTREE_PREP,
++	CPUHP_CPUDEV_PM_PREPARE,
+ 	CPUHP_HYP_CORE_CTL_ISOLATION_DEAD,
+ 	CPUHP_CORE_CTL_ISOLATION_DEAD,
+ 	CPUHP_CPUIDLE_COUPLED_PREPARE,

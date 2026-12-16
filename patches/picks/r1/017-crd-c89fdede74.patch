@@ -1,0 +1,31 @@
+From c89fdede745a82109a42d29052dbdab50ed3ff51 Mon Sep 17 00:00:00 2001
+From: Aditya Bavanari <abavanar@codeaurora.org>
+Date: Sat, 7 Aug 2021 14:58:03 +0200
+Subject: [PATCH] dsp: Fix improper mutex unlock in afe close
+
+During SSR use cases, when AFE APR handle is NULL
+and AFE close is invoked, mutex unlock is done without
+locking. Fix it and bail out without unlocking the
+mutex in this scenario.
+
+Change-Id: Ia2988b56425d8c2d5c726d5860c13e655e7e4ed1
+Signed-off-by: Aditya Bavanari <abavanar@codeaurora.org>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ techpack/audio/dsp/q6afe.c | 3 +--
+ 1 file changed, 1 insertion(+), 2 deletions(-)
+
+diff --git a/techpack/audio/dsp/q6afe.c b/techpack/audio/dsp/q6afe.c
+index 29dc411afc01d..c5c672a0a0bdd 100644
+--- a/techpack/audio/dsp/q6afe.c
++++ b/techpack/audio/dsp/q6afe.c
+@@ -7727,8 +7727,7 @@ int afe_close(int port_id)
+ 		    (port_id == RT_PROXY_DAI_001_TX))
+ 			proxy_afe_instance[port_id & 0x1] = 0;
+ 		afe_close_done[port_id & 0x1] = true;
+-		ret = -EINVAL;
+-		goto fail_cmd;
++ 		return -EINVAL;
+ 	}
+ 	pr_debug("%s: port_id = 0x%x\n", __func__, port_id);
+ 	if ((port_id == RT_PROXY_DAI_001_RX) ||

@@ -1,0 +1,61 @@
+From ddf70147f520fc7f5f670611c0199bb105bc99cd Mon Sep 17 00:00:00 2001
+From: Veerabhadrarao Badiganti <vbadigan@codeaurora.org>
+Date: Tue, 29 Oct 2019 18:21:13 +0530
+Subject: [PATCH] scsi: ufs: Disable irq before turning off clocks in suspend
+ path
+
+In ufs suspend path we are turning off the clocks first and then
+disabling the irq. But in few scenarios link remains in active state
+(say rpm_lvl=2) and there is a chance that link can trigger error
+interrupts. If interrupt gets triggered after disabling clocks and
+before disabling irq, ISR gets invoked and tries to read registers
+which can lead to un-clocked access.
+
+To avoid this scenario, disable irq before disabling clocks.
+
+Change-Id: Ia9df61ac11d1e27f4d373df42d79b6fa7a11c28f
+Signed-off-by: Veerabhadrarao Badiganti <vbadigan@codeaurora.org>
+[dereference23: Apply to msm-4.14]
+Signed-off-by: Alexander Winkowski <dereference23@outlook.com>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/scsi/ufs/ufshcd.c | 12 +++++++-----
+ 1 file changed, 7 insertions(+), 5 deletions(-)
+
+diff --git a/drivers/scsi/ufs/ufshcd.c b/drivers/scsi/ufs/ufshcd.c
+index a2e6997b01b0d..7270166492195 100644
+--- a/drivers/scsi/ufs/ufshcd.c
++++ b/drivers/scsi/ufs/ufshcd.c
+@@ -10326,6 +10326,12 @@ static int ufshcd_suspend(struct ufs_hba *hba, enum ufs_pm_op pm_op)
+ 	if (ret)
+ 		goto set_link_active;
+ 
++	/*
++	 * Disable the host irq as host controller as there won't be any
++	 * host controller transaction expected till resume.
++	 */
++	ufshcd_disable_irq(hba);
++
+ 	/* reset the connected UFS device during power down */
+ 	if (ufshcd_is_link_off(hba)) {
+ 		ret = ufshcd_assert_device_reset(hba);
+@@ -10349,11 +10355,6 @@ static int ufshcd_suspend(struct ufs_hba *hba, enum ufs_pm_op pm_op)
+ 		trace_ufshcd_clk_gating(dev_name(hba->dev),
+ 					hba->clk_gating.state);
+ 	}
+-	/*
+-	 * Disable the host irq as host controller as there won't be any
+-	 * host controller transaction expected till resume.
+-	 */
+-	ufshcd_disable_irq(hba);
+ 
+ 	if (!hba->auto_bkops_enabled ||
+ 		!(req_dev_pwr_mode == UFS_ACTIVE_PWR_MODE &&
+@@ -10365,6 +10366,7 @@ static int ufshcd_suspend(struct ufs_hba *hba, enum ufs_pm_op pm_op)
+ 	goto out;
+ 
+ set_link_active:
++	ufshcd_enable_irq(hba);
+ 	if (hba->clk_scaling.is_allowed)
+ 		ufshcd_resume_clkscaling(hba);
+ 	ufshcd_vreg_set_hpm(hba);

@@ -1,0 +1,82 @@
+From fce09a7f50a05a9a1290135af0105c052426cec7 Mon Sep 17 00:00:00 2001
+From: Sultan Alsawaf <sultan@kerneltoast.com>
+Date: Wed, 21 Nov 2018 20:55:07 -0800
+Subject: [PATCH] soc: qcom: watchdog_v2: Fix memory leaks when memory_dump_v2
+ isn't built
+
+When the memory_dump_v2.c driver isn't built (CONFIG_QCOM_MEMORY_DUMP_V2=n),
+an inline version of msm_dump_data_register is used that does nothing. This
+means that all memory allocated with the intention of going
+to msm_dump_data_register gets leaked.
+
+Fix this by skipping the relevant memory allocation entirely when
+CONFIG_QCOM_MEMORY_DUMP_V2 is disabled.
+
+This fixes the following memory leaks:
+unreferenced object 0xffffffc7b4b13e00 (size 512):
+  comm "swapper/0", pid 1, jiffies 4294877435 (age 103.263s)
+  hex dump (first 32 bytes):
+    00 00 00 00 00 00 00 00 4b 43 50 55 5f 43 54 58  ........KCPU_CTX
+    30 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  0...............
+  backtrace:
+    [<ffffff93cd3fc814>] __kmalloc+0x1a4/0x2f8
+    [<ffffff93cd6ded0c>] msm_watchdog_probe+0x6d4/0xb08
+    [<ffffff93cd9208c0>] platform_drv_probe+0x58/0xb8
+    [<ffffff93cd91ebcc>] driver_probe_device+0x234/0x400
+    [<ffffff93cd91ef68>] __device_attach_driver+0x88/0x140
+    [<ffffff93cd91cdb8>] bus_for_each_drv+0x78/0xc8
+    [<ffffff93cd91e7cc>] __device_attach+0xd4/0x150
+    [<ffffff93cd91f058>] device_initial_probe+0x10/0x18
+    [<ffffff93cd91d0a0>] bus_probe_device+0x90/0x98
+    [<ffffff93cd91b93c>] device_add+0x3ec/0x5e8
+    [<ffffff93cdd56868>] of_device_add+0x58/0x68
+    [<ffffff93cdd57438>] of_platform_device_create_pdata+0xa0/0xf8
+    [<ffffff93cdd5770c>] of_platform_bus_create+0x27c/0x440
+    [<ffffff93cdd5776c>] of_platform_bus_create+0x2dc/0x440
+    [<ffffff93cdd57aa4>] of_platform_populate+0x74/0x118
+    [<ffffff93cf24b2cc>] of_platform_default_populate_init+0x68/0x7c
+
+unreferenced object 0xffffffc7b4be0000 (size 16384):
+  comm "swapper/0", pid 1, jiffies 4294877435 (age 103.263s)
+  hex dump (first 32 bytes):
+    00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  ................
+    00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  ................
+  backtrace:
+    [<ffffff93cd3d2958>] kmalloc_order+0x58/0x68
+    [<ffffff93cd3d2990>] kmalloc_order_trace+0x28/0x100
+    [<ffffff93cd3fc8f8>] __kmalloc+0x288/0x2f8
+    [<ffffff93cd6ded34>] msm_watchdog_probe+0x6fc/0xb08
+    [<ffffff93cd9208c0>] platform_drv_probe+0x58/0xb8
+    [<ffffff93cd91ebcc>] driver_probe_device+0x234/0x400
+    [<ffffff93cd91ef68>] __device_attach_driver+0x88/0x140
+    [<ffffff93cd91cdb8>] bus_for_each_drv+0x78/0xc8
+    [<ffffff93cd91e7cc>] __device_attach+0xd4/0x150
+    [<ffffff93cd91f058>] device_initial_probe+0x10/0x18
+    [<ffffff93cd91d0a0>] bus_probe_device+0x90/0x98
+    [<ffffff93cd91b93c>] device_add+0x3ec/0x5e8
+    [<ffffff93cdd56868>] of_device_add+0x58/0x68
+    [<ffffff93cdd57438>] of_platform_device_create_pdata+0xa0/0xf8
+    [<ffffff93cdd5770c>] of_platform_bus_create+0x27c/0x440
+    [<ffffff93cdd5776c>] of_platform_bus_create+0x2dc/0x440
+
+Signed-off-by: Sultan Alsawaf <sultan@kerneltoast.com>
+Signed-off-by: kdrag0n <dragon@khronodragon.com>
+Signed-off-by: Danny Lin <danny@kdrag0n.dev>
+---
+ drivers/soc/qcom/watchdog_v2.c | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/drivers/soc/qcom/watchdog_v2.c b/drivers/soc/qcom/watchdog_v2.c
+index 4518d1e1ab5fb..9ae3e5560e7fe 100644
+--- a/drivers/soc/qcom/watchdog_v2.c
++++ b/drivers/soc/qcom/watchdog_v2.c
+@@ -564,6 +564,9 @@ static void configure_bark_dump(struct msm_watchdog_data *wdog_dd)
+ 	int cpu;
+ 	void *cpu_buf;
+ 
++	if (!IS_ENABLED(CONFIG_QCOM_MEMORY_DUMP_V2))
++		return;
++
+ 	cpu_data = kcalloc(num_present_cpus(), sizeof(struct msm_dump_data),
+ 								GFP_KERNEL);
+ 	if (!cpu_data)

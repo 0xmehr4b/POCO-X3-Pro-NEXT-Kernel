@@ -1,0 +1,36 @@
+From 40a94a890c80d9974a087e3ba91e600bc586e010 Mon Sep 17 00:00:00 2001
+From: Arian <arian.kulmer@web.de>
+Date: Mon, 26 Apr 2021 18:00:01 +0200
+Subject: [PATCH] cpufreq: Ensure the minimal frequency is lower than the
+ maximal frequency
+
+* Libperfmgr increases the minimal frequency to 9999999 in order to boost
+  the cpu to the maximal frequency. This usally works because it also
+  increases the max frequency to 9999999 at init. However if we decrease
+  the maximal frequency afterwards, which mi_thermald does, setting the
+  minimal frequency to 9999999 fails because it exceeds the maximal
+  frequency.
+
+* We can allow setting a minimal frequency higher than the maximal
+  frequency and setting a lower maximal frequency than the minimal
+  frequency by adjusting the minimal frequency if it exceeds the
+  maximal frequency.
+
+Change-Id: I25b7ccde714aac14c8fdb9910857c3bd38c0aa05
+---
+ drivers/cpufreq/cpufreq.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/drivers/cpufreq/cpufreq.c b/drivers/cpufreq/cpufreq.c
+index a8ef00ab1a077..dd585b118cd4c 100644
+--- a/drivers/cpufreq/cpufreq.c
++++ b/drivers/cpufreq/cpufreq.c
+@@ -2252,7 +2252,7 @@ static int cpufreq_set_policy(struct cpufreq_policy *policy,
+ 	* because new_policy is a copy of policy with one field updated.
+ 	*/
+ 	if (new_policy->min > new_policy->max)
+-		return -EINVAL;
++		new_policy->min = new_policy->max;
+ 
+ 	/* verify the cpu speed can be set within this limit */
+ 	ret = cpufreq_driver->verify(new_policy);

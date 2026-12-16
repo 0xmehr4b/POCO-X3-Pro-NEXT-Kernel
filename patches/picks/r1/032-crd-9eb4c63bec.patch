@@ -1,0 +1,93 @@
+From 9eb4c63beca7ced00e0b52875cc7c1725c94309c Mon Sep 17 00:00:00 2001
+From: mARk <r3066.funtab@gmail.com>
+Date: Thu, 19 May 2022 16:04:19 +0200
+Subject: [PATCH] msm: ipa_v3: Fix filter enum mismatch and ip_type conversion
+
+dirty patch
+
+There is a mismatch between the signed inner structure that causes this encoding problem
+with clang 15 llvm-project commit:
+[PATCH] Enum conversion warning when one signed and other unsigned
+882915df61e33f3a2b7f58e52f572717e1c11499
+
+../drivers/platform/msm/ipa/ipa_v3/rmnet_ipa.c:505:41: error: implicit conversion from enumeration type 'enum ipa_ip_type_enum_v01' to different enumeration type 'enum ipa_ip_type' [-Werror,-Wenum-conversion]
+        q6_ul_flt_rule_ptr->ip = flt_spec_ptr->ip_type;
+                               ~ ~~~~~~~~~~~~~~^~~~~~~
+../drivers/platform/msm/ipa/ipa_v3/rmnet_ipa.c:506:45: error: implicit conversion from enumeration type 'enum ipa_filter_action_enum_v01' to different enumeration type 'enum ipa_flt_action' [-Werror,-Wenum-conversion]
+        q6_ul_flt_rule_ptr->action = flt_spec_ptr->filter_action;
+                                   ~ ~~~~~~~~~~~~~~^~~~~~~~~~~~~
+
+Change-Id: I2d1ac1f023fff2f50b8c39943cad16951f855ed1
+Signed-off-by: mARk <r3066.funtab@gmail.com>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ include/uapi/linux/ipa_qmi_service_v01.h | 14 +++++++-------
+ 1 file changed, 7 insertions(+), 7 deletions(-)
+
+diff --git a/include/uapi/linux/ipa_qmi_service_v01.h b/include/uapi/linux/ipa_qmi_service_v01.h
+index d8f5869a3df70..f9ef943d85f65 100644
+--- a/include/uapi/linux/ipa_qmi_service_v01.h
++++ b/include/uapi/linux/ipa_qmi_service_v01.h
+@@ -851,7 +851,7 @@ struct ipa_filter_spec_type_v01 {
+ 	 *	is applicable only in the filter install request and response.
+ 	 */
+ 
+-	enum ipa_ip_type_enum_v01 ip_type;
++	uint16_t ip_type;
+ 	/*	This field identifies the IP type for which this rule is
+ 	 *	applicable. The driver needs to identify the filter table
+ 	 *	(V6 or V4) and this field is essential for that
+@@ -862,7 +862,7 @@ struct ipa_filter_spec_type_v01 {
+ 	 *	are the ones that are matched against fields in the packet.
+ 	 */
+ 
+-	enum ipa_filter_action_enum_v01 filter_action;
++	uint16_t filter_action;
+ 	/*	This field specifies the action to be taken when a filter match
+ 	 *	occurs. The remote side should install this information into the
+ 	 *	hardware along with the filter equations.
+@@ -892,7 +892,7 @@ struct ipa_filter_spec_type_v01 {
+ };  /* Type */
+ 
+ struct ipa_filter_spec_ex_type_v01 {
+-	enum ipa_ip_type_enum_v01 ip_type;
++	uint16_t ip_type;
+ 	/*	This field identifies the IP type for which this rule is
+ 	 *	applicable. The driver needs to identify the filter table
+ 	 *	(V6 or V4) and this field is essential for that
+@@ -903,7 +903,7 @@ struct ipa_filter_spec_ex_type_v01 {
+ 	 *	are the ones that are matched against fields in the packet.
+ 	 */
+ 
+-	enum ipa_filter_action_enum_v01 filter_action;
++	uint16_t filter_action;
+ 	/*	This field specifies the action to be taken when a filter match
+ 	 *	occurs. The remote side should install this information into the
+ 	 *	hardware along with the filter equations.
+@@ -942,7 +942,7 @@ struct ipa_filter_spec_ex_type_v01 {
+ };  /* Type */
+ 
+ struct ipa_filter_spec_ex2_type_v01 {
+-	enum ipa_ip_type_enum_v01 ip_type;
++	uint16_t ip_type;
+ 	/*	This field identifies the IP type for which this rule is
+ 	 *	applicable. The driver needs to identify the filter table
+ 	 *	(V6 or V4) and this field is essential for that
+@@ -953,7 +953,7 @@ struct ipa_filter_spec_ex2_type_v01 {
+ 	 *	are the ones that are matched against fields in the packet.
+ 	 */
+ 
+-	enum ipa_filter_action_enum_v01 filter_action;
++	uint16_t filter_action;
+ 	/*	This field specifies the action to be taken when a filter match
+ 	 *	occurs. The remote side should install this information into the
+ 	 *	hardware along with the filter equations.
+@@ -2096,7 +2096,7 @@ struct ipa_get_stats_per_client_resp_msg_v01 {
+ 
+ struct ipa_ul_firewall_rule_type_v01 {
+ 
+-	enum ipa_ip_type_enum_v01 ip_type;
++	uint16_t ip_type;
+ 	/*
+ 	 * IP type for which this rule is applicable.
+ 	 * The driver must identify the filter table (v6 or v4), and this

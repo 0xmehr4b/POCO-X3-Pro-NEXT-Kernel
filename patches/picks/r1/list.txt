@@ -1,0 +1,58 @@
+crd a5e47e123d1d61dd135dbb0f2534bac4e03475ec T msm: camera: Fix crash in low light
+crd 40a94a890c80d9974a087e3ba91e600bc586e010 R cpufreq: Ensure the minimal frequency is lower than the maximal frequency
+crd 75fc84117e7ba0c1dbc0af5d514988016e947297 T FROMLIST: cpu: fix cache warnings when resuming from deep suspend
+crd ea689a36002933f202e186ee31565ed2ce784819 T msm_serial_hs: Fix race between mod_timer and del_timer calls
+crd e25d21970083ccccaea2a11c085e38a80afd2feb T led-class: Fix a led-class de-init bug
+crd 947e941651c568b1cb08835e3f866c90953dbd1a R clk: qcom: osm: avoid freq run over max_freq
+crd 2b4680c547b17673020bd2494c6da429cc2a2709 T proc: fix missing final NUL in get_mm_cmdline() rewrite
+crd 5a6401528bcfd400dba0d67f53b4374422cee6f1 T soc: qcom: smp2p: Add proper retrigger detection
+crd 81609e0799157a4d50498d119c8d6874f5fea70d T soc: qcom: smp2p: Add memory barrier for irq_pending
+crd 74b81272fa8ec02492b497c367be3de2da62d19e T msm: kgsl: Report correct GPU frequency in sysfs
+crd fce09a7f50a05a9a1290135af0105c052426cec7 T soc: qcom: watchdog_v2: Fix memory leaks when memory_dump_v2 isn't built
+crd 15357340c24284e56743c3a0ed6ce27f93804ae0 T drivers: thermal: Ignore spurious BCL interrupts whenever BCL is in polling
+crd 3b437f5b3e7041266343560d01b61f52e7c2faa2 T drivers: thermal: lmh_dcvs: Correct limits initial value
+crd 11c2c4636868148423fce5d7f7d659f7d43cbf4d T UPSTREAM: arm64: csum: Fix pathological zero-length calls
+crd a78f0d2b225a4f9ccf14014cbd0816ea98b067d6 T msm: kgsl: Don't try to wait for fences that have been signaled
+crd 4c2a62f4361ed8028a35bf46311da3ae9892a1a3 T ASoC: soc-dapm: Add null widget check
+crd c89fdede745a82109a42d29052dbdab50ed3ff51 T dsp: Fix improper mutex unlock in afe close
+crd ff75af8c90e3b3c74c8f8dd78d2df523d3cfc78e T qcacld-3.0: Fix null pointer dereference in bus suspend related code
+crd 8b4c4d177ad3f61eae7f1d6b739211999b17eeb3 T qcacld-3.0: Fix uninitialized sessionId usage on error
+crd a00a6d5eb51cf23406db46c75a10c523afbb3b57 T qcacld-3.0: Fix uninitialized tsf_op_resp usage on error
+crd 02210212fe176d3402282c147197d71be77c7889 T ASoC: codecs: Fix uninitialized variable usage
+crd 8ad43a6700556b4ad8532caa8e0b8d8d166b855a T ASoC: dsp: voice_mhi: Fix uninitialized variable usage
+crd 601b24a8f4b6463d30da2f310f7e2aac2ebca43c T ASoC: dsp: q6afe: Fix uninitialized th_vi_v_vali variable usage
+crd bde67ba5ed51899e01e292e9ed4d6a6190c09681 T net: qualcomm: rmnet: move null check on dev before dereferecing it
+crd b0b40f1f596a3c08a93597cf7c08b0a46abc8faa T net: rmnet: fix lower interface leak
+crd d5b48fdce544b681789ec5379ca85696171718d0 T net: qualcomm: rmnet: Fix incorrect allocation flag in receive path
+crd ef56151e6f2c870e53d888dcc44a7418c941fd19 T arm64: csum: Fix OoB access in IP checksum code for negative lengths
+crd 08990cb0e4a413a04c29090e99f07ea811f9ccf1 T soc: qcom: smp2p: keeping inbound entry on freeze
+crd db02b9f10fdeabb61efa81b9d65df4392fbc32db T ANDROID: drivers base/arch_topology: avoid a stuck risk when cpufreq policy free
+crd d99efcc260bb3ec51b4bb8df3dc9d3c4644ecaa8 T ASoC: ops: Fix the bounds checking in snd_soc_put_volsw_sx and snd_soc_put_xr_sx
+crd 29755018dbffc8729e72eb2d1aa5c47e1fdb3d2a T f2fs: Fix deadlock between f2fs_quota_sync and block_operation
+crd 9eb4c63beca7ced00e0b52875cc7c1725c94309c T msm: ipa_v3: Fix filter enum mismatch and ip_type conversion
+crd 52c19614c8d81a36b1394551ec56e28061502565 T msm: ipa3: Fix to avoid gsi/sys len stats mismatch
+crd 41d2c05412798c248edc81dfeefefaa2dccb8850 T msm: ipa: Fix the force_coals command stuck issue on AP suspend
+crd e0e535f851c2958e1c7d385cc173d02f2d304170 T msm: ipa3: Fix to use paired PM operation for IPA
+crd 870694f424085bee26b2cf5a1983bf16bc82be94 T fs: explicitly unregister per-superblock BDIs
+crd bf62a163e6508d79a05f360624672743424687f7 T serial: msm_geni_serial: Fix console log false start issue
+crd 3886056bf15c85034dcc2ec36bf4d70c8c9ca56b T Serial: msm_geni_serial: Use correct condition for device suspend check
+crd d42e3c1eaefaae266b2daf954675108c68e73a5c T ANDROID: extcon: fix allocation for edev->bnh
+crd c2245c5fab22eed0557a513c5aebd99a25ba3fc8 T extcon: Add missing notifier head init for the blocking notifiers
+crd b54bcf7e90b1a544c043d2b52aa1aabdd87d3203 T msm: camera: cci: Fix logic to update cci clk freq
+crd 44e865f1bba46cc89f26ce928a18d8fc40d2b02e T msm: camera: isp: Do not enable the ppi hw twice
+crd 24352255ec6b70637614a0f36027e745d6612409 T ASoC: dpcm: prevent snd_soc_dpcm use after free
+crd 1927ce88474beaa7584c52a81e649f0af657bb37 T msm:vidc: Fix NULL pointer when DEBUG_FS is gone
+crd f3d6a6c87e1aea97381b17f7ef117a7e3283ef7f T msm: vidc: Add null to context bank mapping pointer after release
+crd 14fe65f1c137d1dfe4657db634434f29a8715331 T msm: vidc: Fix iteration over vote data
+crd 55d169316b60ad951666b35f3ccda0600de8b6ba T power_supply: Fix unbalanced the power supplies
+crd ce043fc724326dc7aeb1685be6e3dfa502418adc T icnss: Fix log spam caused by wrong paired PM operation for ICNSS
+crd 41d1b8f4fb28331e11f140041fa16b6c3d79f290 T qcacld: Fix uninitalized spinlock usage
+crd efec63c4ad9f81f0160719785d1157327b6dcdb5 T block: pm: Fix possible unbalanced nr_pending
+crd 9b23bd15455c9f9b8a64eaa78b5d6e31b7375f55 T UPSTREAM: drivers: soc: qcom: Fix per_cpu declaration of pending_ipi
+crd d069ce961e1b8f871d9959e0c20ad879ae8320a6 T msm: kgsl: Remove debugfs directory inside lock
+crd 084f484ed97eccd7379d459b53287dc8b13ade59 T msm: kgsl: Remove sysfs entries after releasing memory
+crd 7ff02c17fb520393c6e74589022b6f7ae326c29f R thermal: limits-dcvs: Switch to non deferrable work
+crd fdeb300e46dbdb9021ac943447f9bef6bb871119 T msm: kgsl: increase HFI timeout
+crd 9a181d2695ec325f6edee3ea40f1cf9d3b028573 T power: reset: Force a warm reboot when in panic
+xen 46ecbe200de58a2d2cf0c27a9e7ea96d3a1af7ed T devfreq: fix double free after registered device cleanup
+xen 9f2ba60ac7597a75044dbfef9f48bf58c3088510 T devfreq: fix double list_del on governor init failure

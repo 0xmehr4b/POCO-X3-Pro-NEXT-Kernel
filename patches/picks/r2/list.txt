@@ -1,0 +1,24 @@
+crd f7bc20f584d4f57e123ff6d75c224f34faa0537b T zram: fix idle/writeback string compare
+crd 279a6a0c38cd1c9157c9d2d3f0903dfc0bf7ecc7 T drivers/block/zram/zram_drv.c: fix error return codes not being returned in writeback_store
+crd 21409b347cc4b6522645c4e04b66509c1b29bb6f T cpufreq: schedutil: Fix iowait boost reset
+crd 413f5e76c642164ca6d4d1645d82c213c84cfd33 T ANDROID: sched: Fix off-by-one with cpupri MAX_RT_PRIO evaluation
+crd 0b4ecc5ecbe61772c6f7b652317ad10c4818db11 T scsi/ufs: fix off-by-one error when printing err stat
+crd 30b529f08a0b81938ff6a82f504eb33759aef232 T scsi: ufs: Avoid race condition between reinit and suspend
+crd e8cd612c65adacd049f68940673a46fd0485fe80 T scsi: ufs: Fix pm_runtime count in reset flow
+crd 06d6253f5fee687faca6e20d8ad4f38b1cec60ea T scsi: ufs: handle error to avoid kernel panic
+crd 36cf4a5231cca0afe01098d6d8d339bb63d703fc T scsi: ufs: Fix ufshcd_probe_hba() return value when fails to reinit
+crd 77082b25d9bad0d259cfa917dab9ce2b2c924cea T scsi: ufs: fix missing up_write()
+crd ee7afd4dd8df0af1e815bc0d6b63bff6169e73f4 T scsi: ufshcd: Fix double release of hba
+crd 84f142192db7cc6d0b3b5f81ae76750c85b038a4 T scsi: ufs: Fix back to back clk gate work
+crd 07292961e15b52cd123224b21cb66a0d2734d4d6 T page_alloc: fix invalid watermark check on a negative value
+crd cc63da615755d4aab47cddb1ff4c1faa338199a6 T scsi: ufs: read length should give full buffer
+crd 2d085f7100c9416915f49320e3a356827fa1886f T scsi: ufs: check memory region correctly
+crd b083bb632a9c027628406dd05c327f060e8b9d17 T scsi: ufs: fix buffer overflow when access descriptor
+crd 9bcb08fd01873e888928779911be45b98242b9dc T scsi: ufs: fix wrong sequence of lrb_in_use and pm
+crd ddf70147f520fc7f5f670611c0199bb105bc99cd T scsi: ufs: Disable irq before turning off clocks in suspend path
+crd f4e38ed50739ab60490789b42c19dfee27060856 T scsi: ufs: Fix ufshcd_hold dead loop issue if error recovery is handing
+crd a5f80a211da3cdf3c34621397eecb1b0dcda39ae T scsi: ufs: fix broken hba->outstanding_tasks
+crd 0ab184e1e22cc4f705b199cf44c397d735bf1fc4 T scsi: ufs: Fix imbalanced scsi_block_reqs_cnt caused by ufshcd_hold()
+crd 2ef1280bef7b2886cd08f7a4a4d65de27b616104 T cpufreq: schedutil: fix check for stale utilization values
+crd a8578bf9fee04a5ad2a2d10a17f088a4c2a8b653 T sched: walt: Fix stale walt CPU reservation flag
+crd a77dc8459f5cfcefa8f2c8768636a4b3515b0976 T BACKPORT: mm/vmscan: count layzfree pages and fix nr_isolated_* mismatch

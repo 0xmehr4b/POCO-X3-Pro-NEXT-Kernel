@@ -1,0 +1,71 @@
+From f4e38ed50739ab60490789b42c19dfee27060856 Mon Sep 17 00:00:00 2001
+From: Ziqi Chen <ziqichen@codeaurora.org>
+Date: Tue, 22 Sep 2020 16:52:40 +0800
+Subject: [PATCH] scsi: ufs: Fix ufshcd_hold dead loop issue if error recovery
+ is handing
+
+Commit 53c12d0ef6fc ("scsi: ufs: fix error recovery after the hibern8
+exit failure") would leave hba->clk_gating.active_reqs++ and skip
+subsequent actions in ufshcd_hold() if error handling is in progress.
+It may cause next ufschcd_release() queue a new clk gate work into
+hytimer even though the previous clk gate work has not yet got finish.
+Under this corner case, ufshcd_gate_work() may change uic_link_state
+to UIC_LINK_HIBERN8_STATE at the heels of setting clk state to CLK_ON
+by ufshcd_hold() and then run into ufshcd_hold dead loop. To fix this
+issue, we need to ensure there is no any pending and running clk gate
+work before changing clk state to CLK_ON in ufshcd_hold().
+
+Change-Id: I25fe35f2cad18f8a77fccf40755d856ee670594d
+Signed-off-by: Ziqi Chen <ziqichen@codeaurora.org>
+Signed-off-by: Alexander Winkowski <dereference23@outlook.com>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/scsi/ufs/ufshcd.c | 7 ++++++-
+ drivers/scsi/ufs/ufshcd.h | 1 +
+ 2 files changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/scsi/ufs/ufshcd.c b/drivers/scsi/ufs/ufshcd.c
+index 7270166492195..1a6751bdce3b7 100644
+--- a/drivers/scsi/ufs/ufshcd.c
++++ b/drivers/scsi/ufs/ufshcd.c
+@@ -2240,7 +2240,9 @@ int ufshcd_hold(struct ufs_hba *hba, bool async)
+ 		 * If the timer was active but the callback was not running
+ 		 * we have nothing to do, just change state and return.
+ 		 */
+-		if (hrtimer_try_to_cancel(&hba->clk_gating.gate_hrtimer) == 1) {
++		if ((hrtimer_try_to_cancel(&hba->clk_gating.gate_hrtimer) == 1)
++			&& !(work_pending(&hba->clk_gating.gate_work))
++			&& !hba->clk_gating.gate_wk_in_process) {
+ 			hba->clk_gating.state = CLKS_ON;
+ 			trace_ufshcd_clk_gating(dev_name(hba->dev),
+ 						hba->clk_gating.state);
+@@ -2292,7 +2294,9 @@ static void ufshcd_gate_work(struct work_struct *work)
+ 						clk_gating.gate_work);
+ 	unsigned long flags;
+ 
++	hba->clk_gating.gate_wk_in_process = true;
+ 	spin_lock_irqsave(hba->host->host_lock, flags);
++
+ 	if (hba->clk_gating.state == CLKS_OFF)
+ 		goto rel_lock;
+ 	/*
+@@ -2371,6 +2375,7 @@ static void ufshcd_gate_work(struct work_struct *work)
+ rel_lock:
+ 	spin_unlock_irqrestore(hba->host->host_lock, flags);
+ out:
++	hba->clk_gating.gate_wk_in_process = false;
+ 	return;
+ }
+ 
+diff --git a/drivers/scsi/ufs/ufshcd.h b/drivers/scsi/ufs/ufshcd.h
+index a1c94878a9629..47fd74addd3cc 100644
+--- a/drivers/scsi/ufs/ufshcd.h
++++ b/drivers/scsi/ufs/ufshcd.h
+@@ -468,6 +468,7 @@ struct ufs_clk_gating {
+ 	struct device_attribute delay_perf_attr;
+ 	struct device_attribute enable_attr;
+ 	bool is_enabled;
++	bool gate_wk_in_process;
+ 	int active_reqs;
+ 	struct workqueue_struct *clk_gating_workq;
+ };

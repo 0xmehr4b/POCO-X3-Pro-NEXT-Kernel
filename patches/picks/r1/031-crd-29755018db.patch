@@ -1,0 +1,109 @@
+From 29755018dbffc8729e72eb2d1aa5c47e1fdb3d2a Mon Sep 17 00:00:00 2001
+From: Shachar Raindel <shacharr@gmail.com>
+Date: Sat, 28 Nov 2020 09:41:24 -0800
+Subject: [PATCH] f2fs: Fix deadlock between f2fs_quota_sync and
+ block_operation
+
+This deadlock is hitting Android users (Pixel 3/3a/4) with Magisk, due
+to frequent umount/mount operations that trigger quota_sync, hitting
+the race. See https://github.com/topjohnwu/Magisk/issues/3171 for
+additional impact discussion.
+
+In commit db6ec53b7e03, we added a semaphore to protect quota flags.
+As part of this commit, we changed f2fs_quota_sync to call
+f2fs_lock_op, in an attempt to prevent an AB/BA type deadlock with
+quota_sem locking in block_operation.  However, rwsem in Linux is not
+recursive. Therefore, the following deadlock can occur:
+
+f2fs_quota_sync
+down_read(cp_rwsem) // f2fs_lock_op
+filemap_fdatawrite
+f2fs_write_data_pages
+...
+                                   block_opertaion
+				   down_write(cp_rwsem) - marks rwsem as
+				                          "writer pending"
+down_read_trylock(cp_rwsem) - fails as there is
+                              a writer pending.
+			      Code keeps on trying,
+			      live-locking the filesystem.
+
+We solve this by creating a new rwsem, used specifically to
+synchronize this case, instead of attempting to reuse an existing
+lock.
+
+Signed-off-by: Shachar Raindel <shacharr@gmail.com>
+
+Fixes: db6ec53b7e03 f2fs: add a rw_sem to cover quota flag changes
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ fs/f2fs/f2fs.h  |  3 +++
+ fs/f2fs/super.c | 13 +++++++++++--
+ 2 files changed, 14 insertions(+), 2 deletions(-)
+
+diff --git a/fs/f2fs/f2fs.h b/fs/f2fs/f2fs.h
+index 43951dc101942..08b899f00c2c0 100644
+--- a/fs/f2fs/f2fs.h
++++ b/fs/f2fs/f2fs.h
+@@ -1429,6 +1429,7 @@ struct f2fs_sb_info {
+ 	struct inode *meta_inode;		/* cache meta blocks */
+ 	struct mutex cp_mutex;			/* checkpoint procedure lock */
+ 	struct rw_semaphore cp_rwsem;		/* blocking FS operations */
++	struct rw_semaphore cp_quota_rwsem;    	/* blocking quota sync operations */
+ 	struct rw_semaphore node_write;		/* locking node writes */
+ 	struct rw_semaphore node_change;	/* locking node change */
+ 	wait_queue_head_t cp_wait;
+@@ -1936,12 +1937,14 @@ static inline void f2fs_unlock_op(struct f2fs_sb_info *sbi)
+ 
+ static inline void f2fs_lock_all(struct f2fs_sb_info *sbi)
+ {
++	down_write(&sbi->cp_quota_rwsem);
+ 	down_write(&sbi->cp_rwsem);
+ }
+ 
+ static inline void f2fs_unlock_all(struct f2fs_sb_info *sbi)
+ {
+ 	up_write(&sbi->cp_rwsem);
++	up_write(&sbi->cp_quota_rwsem);
+ }
+ 
+ static inline int __get_cp_reason(struct f2fs_sb_info *sbi)
+diff --git a/fs/f2fs/super.c b/fs/f2fs/super.c
+index 4399037097d67..118925eb0682e 100644
+--- a/fs/f2fs/super.c
++++ b/fs/f2fs/super.c
+@@ -2201,8 +2201,16 @@ int f2fs_quota_sync(struct super_block *sb, int type)
+ 	 *  f2fs_dquot_commit
+ 	 *                            block_operation
+ 	 *                            down_read(quota_sem)
++	 *
++	 * However, we cannot use the cp_rwsem to prevent this
++	 * deadlock, as the cp_rwsem is taken for read inside the
++	 * f2fs_dquot_commit code, and rwsem is not recursive.
++	 *
++	 * We therefore use a special lock to synchronize
++	 * f2fs_quota_sync with block_operations, as this is the only
++	 * place where such recursion occurs.
+ 	 */
+-	f2fs_lock_op(sbi);
++	down_read(&sbi->cp_quota_rwsem);
+ 
+ 	down_read(&sbi->quota_sem);
+ 	ret = dquot_writeback_dquots(sb, type);
+@@ -2243,7 +2251,7 @@ int f2fs_quota_sync(struct super_block *sb, int type)
+ 	if (ret)
+ 		set_sbi_flag(F2FS_SB(sb), SBI_QUOTA_NEED_REPAIR);
+ 	up_read(&sbi->quota_sem);
+-	f2fs_unlock_op(sbi);
++	up_read(&sbi->cp_quota_rwsem);
+ 	return ret;
+ }
+ 
+@@ -3589,6 +3597,7 @@ static int f2fs_fill_super(struct super_block *sb, void *data, int silent)
+ 
+ 	init_rwsem(&sbi->cp_rwsem);
+ 	init_rwsem(&sbi->quota_sem);
++	init_rwsem(&sbi->cp_quota_rwsem);
+ 	init_waitqueue_head(&sbi->cp_wait);
+ 	init_sb_info(sbi);
+ 

@@ -1,0 +1,26 @@
+From ee7afd4dd8df0af1e815bc0d6b63bff6169e73f4 Mon Sep 17 00:00:00 2001
+From: Ram Prakash Gupta <rampraka@codeaurora.org>
+Date: Fri, 18 Dec 2020 20:17:15 +0530
+Subject: [PATCH] scsi: ufshcd: Fix double release of hba
+
+Fix double release of hba when handling sg mapping.
+
+Change-Id: I6402642410b8c05661e765a35260e5d2714ceec8
+Signed-off-by: Ram Prakash Gupta <rampraka@codeaurora.org>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/scsi/ufs/ufshcd.c | 1 -
+ 1 file changed, 1 deletion(-)
+
+diff --git a/drivers/scsi/ufs/ufshcd.c b/drivers/scsi/ufs/ufshcd.c
+index ae5c941af8fee..143c4ae07a23a 100644
+--- a/drivers/scsi/ufs/ufshcd.c
++++ b/drivers/scsi/ufs/ufshcd.c
+@@ -3905,7 +3905,6 @@ static int ufshcd_queuecommand(struct Scsi_Host *host, struct scsi_cmnd *cmd)
+ 
+ 	err = ufshcd_map_sg(hba, lrbp);
+ 	if (err) {
+-		ufshcd_release(hba, false);
+ 		lrbp->cmd = NULL;
+ 		clear_bit_unlock(tag, &hba->lrb_in_use);
+ 		ufshcd_release_all(hba);

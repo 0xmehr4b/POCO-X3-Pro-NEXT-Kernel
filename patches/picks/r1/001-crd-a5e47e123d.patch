@@ -1,0 +1,31 @@
+From a5e47e123d1d61dd135dbb0f2534bac4e03475ec Mon Sep 17 00:00:00 2001
+From: Pranav Vashi <neobuddy89@gmail.com>
+Date: Sat, 11 May 2024 21:19:57 +0530
+Subject: [PATCH] msm: camera: Fix crash in low light
+
+* Missed change from Xiaomi source.
+
+Change-Id: Ifb24f8c530e1bdddc82df8936819be06922198c0
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ .../camera/cam_sensor_module/cam_sensor/cam_sensor_core.c    | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/drivers/media/platform/msm/camera/cam_sensor_module/cam_sensor/cam_sensor_core.c b/drivers/media/platform/msm/camera/cam_sensor_module/cam_sensor/cam_sensor_core.c
+index 655187b656868..54a411086fc3f 100644
+--- a/drivers/media/platform/msm/camera/cam_sensor_module/cam_sensor/cam_sensor_core.c
++++ b/drivers/media/platform/msm/camera/cam_sensor_module/cam_sensor/cam_sensor_core.c
+@@ -634,8 +634,13 @@ int cam_sensor_match_id(struct cam_sensor_ctrl_t *s_ctrl)
+ 	rc = camera_io_dev_read(
+ 		&(s_ctrl->io_master_info),
+ 		slave_info->sensor_id_reg_addr,
++#ifdef CONFIG_MACH_XIAOMI_SM8150
++		&chipid, s_ctrl->sensor_probe_addr_type,
++		s_ctrl->sensor_probe_data_type);
++#else
+ 		&chipid, CAMERA_SENSOR_I2C_TYPE_WORD,
+ 		CAMERA_SENSOR_I2C_TYPE_WORD);
++#endif
+ 
+ 	CAM_DBG(CAM_SENSOR, "read id: 0x%x expected id 0x%x:",
+ 			 chipid, slave_info->sensor_id);

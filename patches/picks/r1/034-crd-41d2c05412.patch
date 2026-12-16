@@ -1,0 +1,46 @@
+From 41d2c05412798c248edc81dfeefefaa2dccb8850 Mon Sep 17 00:00:00 2001
+From: Bojun Pan <bojunp@codeaurora.org>
+Date: Fri, 31 Jan 2020 22:24:47 +0530
+Subject: [PATCH] msm: ipa: Fix the force_coals command stuck issue on AP
+ suspend
+
+IPA force_coals command stuck due to not getting the gsi interrupt.
+The suspend on IPA AP/RMNET_IPA driver was registered as noirq type,
+gsi interrupt handler won't be called because of this.
+The fix is to change the suspend cb from suspend_noirq to suspend.
+
+Change-Id: I148c981b0edb28c414a30b991294b2683b198399
+Signed-off-by: Bojun Pan <bojunp@codeaurora.org>
+Signed-off-by: Andrzej Perczak <linux@andrzejperczak.com>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/platform/msm/ipa/ipa_api.c          | 2 +-
+ drivers/platform/msm/ipa/ipa_v3/rmnet_ipa.c | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/platform/msm/ipa/ipa_api.c b/drivers/platform/msm/ipa/ipa_api.c
+index 4a18ece2f0d83..ebbc9a8a86327 100644
+--- a/drivers/platform/msm/ipa/ipa_api.c
++++ b/drivers/platform/msm/ipa/ipa_api.c
+@@ -3845,7 +3845,7 @@ int ipa_qdss_disconn_pipes(void)
+ EXPORT_SYMBOL(ipa_qdss_disconn_pipes);
+ 
+ static const struct dev_pm_ops ipa_pm_ops = {
+-	.suspend_noirq = ipa_ap_suspend,
++	.suspend = ipa_ap_suspend,
+ 	.resume_noirq = ipa_ap_resume,
+ };
+ 
+diff --git a/drivers/platform/msm/ipa/ipa_v3/rmnet_ipa.c b/drivers/platform/msm/ipa/ipa_v3/rmnet_ipa.c
+index f0c2cc260a5f4..0f834bfc957e0 100644
+--- a/drivers/platform/msm/ipa/ipa_v3/rmnet_ipa.c
++++ b/drivers/platform/msm/ipa/ipa_v3/rmnet_ipa.c
+@@ -3063,7 +3063,7 @@ static const struct of_device_id rmnet_ipa_dt_match[] = {
+ MODULE_DEVICE_TABLE(of, rmnet_ipa_dt_match);
+ 
+ static const struct dev_pm_ops rmnet_ipa_pm_ops = {
+-	.suspend_noirq = rmnet_ipa_ap_suspend,
++	.suspend = rmnet_ipa_ap_suspend,
+ 	.resume_noirq = rmnet_ipa_ap_resume,
+ };
+ 

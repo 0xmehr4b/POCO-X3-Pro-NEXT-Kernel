@@ -1,0 +1,48 @@
+From e0e535f851c2958e1c7d385cc173d02f2d304170 Mon Sep 17 00:00:00 2001
+From: Ashok Vuyyuru <avuyyuru@codeaurora.org>
+Date: Thu, 2 Apr 2020 22:26:35 +0530
+Subject: [PATCH] msm: ipa3: Fix to use paired PM operation for IPA
+
+Becauase of using wrong pair of PM operation device
+was not resuming if suspend fails. Adding changes to
+use correct set of PM operations.
+
+Change-Id: Ib9fdea8f93f0a6dafbd5908dc8fc2bbf4f1e0904
+Signed-off-by: Ashok Vuyyuru <avuyyuru@codeaurora.org>
+Signed-off-by: Andrzej Perczak <linux@andrzejperczak.com>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/platform/msm/ipa/ipa_api.c          | 4 ++--
+ drivers/platform/msm/ipa/ipa_v3/rmnet_ipa.c | 4 ++--
+ 2 files changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/drivers/platform/msm/ipa/ipa_api.c b/drivers/platform/msm/ipa/ipa_api.c
+index ebbc9a8a86327..9d9c186cff871 100644
+--- a/drivers/platform/msm/ipa/ipa_api.c
++++ b/drivers/platform/msm/ipa/ipa_api.c
+@@ -3845,8 +3845,8 @@ int ipa_qdss_disconn_pipes(void)
+ EXPORT_SYMBOL(ipa_qdss_disconn_pipes);
+ 
+ static const struct dev_pm_ops ipa_pm_ops = {
+-	.suspend = ipa_ap_suspend,
+-	.resume_noirq = ipa_ap_resume,
++	.suspend_late = ipa_ap_suspend,
++	.resume_early = ipa_ap_resume,
+ };
+ 
+ static struct platform_driver ipa_plat_drv = {
+diff --git a/drivers/platform/msm/ipa/ipa_v3/rmnet_ipa.c b/drivers/platform/msm/ipa/ipa_v3/rmnet_ipa.c
+index 0f834bfc957e0..9d286fa10db7c 100644
+--- a/drivers/platform/msm/ipa/ipa_v3/rmnet_ipa.c
++++ b/drivers/platform/msm/ipa/ipa_v3/rmnet_ipa.c
+@@ -3063,8 +3063,8 @@ static const struct of_device_id rmnet_ipa_dt_match[] = {
+ MODULE_DEVICE_TABLE(of, rmnet_ipa_dt_match);
+ 
+ static const struct dev_pm_ops rmnet_ipa_pm_ops = {
+-	.suspend = rmnet_ipa_ap_suspend,
+-	.resume_noirq = rmnet_ipa_ap_resume,
++	.suspend_late = rmnet_ipa_ap_suspend,
++	.resume_early = rmnet_ipa_ap_resume,
+ };
+ 
+ static struct platform_driver rmnet_ipa_driver = {

@@ -1,0 +1,48 @@
+From d99efcc260bb3ec51b4bb8df3dc9d3c4644ecaa8 Mon Sep 17 00:00:00 2001
+From: Tan Nayir <tannayir@gmail.com>
+Date: Tue, 17 May 2022 04:12:04 +0300
+Subject: [PATCH] ASoC: ops: Fix the bounds checking in snd_soc_put_volsw_sx
+ and snd_soc_put_xr_sx
+
+The $val in both functions has a range between 0 and an arbitrary limit
+whereas the range specified with the $min and $max can start
+from a negative number. To do the out of bound check correctly, the
+$val must be added the $min offset.
+
+Previous-discussion: https://lore.kernel.org/all/c2163c71-2f71-9011-3966-baeab8e8dc8f@gmail.com/
+Fixes: 4f1e50d6a9cf9 ("ASoC: ops: Reject out of bounds values in snd_soc_put_volsw_sx()")
+Fixes: 4cf28e9ae6e2e ("ASoC: ops: Reject out of bounds values in snd_soc_put_xr_sx()")
+Signed-off-by: Tan Nayir <tannayir@gmail.com>
+Change-Id: I8a220daaeb943a1933464f6914b1f175fdfaf5a8
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ sound/soc/soc-ops.c | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/sound/soc/soc-ops.c b/sound/soc/soc-ops.c
+index b1054f1e1dadb..82ad6332a305c 100644
+--- a/sound/soc/soc-ops.c
++++ b/sound/soc/soc-ops.c
+@@ -449,7 +449,7 @@ int snd_soc_put_volsw_sx(struct snd_kcontrol *kcontrol,
+ 	unsigned int val, val_mask, val2 = 0;
+ 
+ 	val = ucontrol->value.integer.value[0];
+-	if (mc->platform_max && val > mc->platform_max)
++	if (mc->platform_max && ((int)val + min) > mc->platform_max)
+ 		return -EINVAL;
+ 	if (val > max)
+ 		return -EINVAL;
+@@ -946,11 +946,12 @@ int snd_soc_put_xr_sx(struct snd_kcontrol *kcontrol,
+ 	unsigned int invert = mc->invert;
+ 	unsigned long mask = (1UL<<mc->nbits)-1;
+ 	long max = mc->max;
++	long min = mc->min;
+ 	long val = ucontrol->value.integer.value[0];
+ 	unsigned int i, regval, regmask;
+ 	int err;
+ 
+-	if (val < mc->min || val > mc->max)
++	if (val < mc->min || ((int)val + min) > mc->max)
+ 		return -EINVAL;
+ 	if (invert)
+ 		val = max - val;

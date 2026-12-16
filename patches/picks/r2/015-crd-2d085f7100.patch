@@ -1,0 +1,29 @@
+From 2d085f7100c9416915f49320e3a356827fa1886f Mon Sep 17 00:00:00 2001
+From: Jaegeuk Kim <jaegeuk@google.com>
+Date: Thu, 5 Apr 2018 23:02:21 -0700
+Subject: [PATCH] scsi: ufs: check memory region correctly
+
+Bug: 77551464
+Change-Id: Iece21a102568762e379c3cbfc7d79ef1cdf0a92d
+Signed-off-by: Jaegeuk Kim <jaegeuk@google.com>
+Signed-off-by: Alexander Winkowski <dereference23@outlook.com>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/scsi/ufs/ufshcd.c | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/scsi/ufs/ufshcd.c b/drivers/scsi/ufs/ufshcd.c
+index 3df571021b171..e1781d835fd3d 100644
+--- a/drivers/scsi/ufs/ufshcd.c
++++ b/drivers/scsi/ufs/ufshcd.c
+@@ -4631,8 +4631,8 @@ static int ufshcd_read_desc_param(struct ufs_hba *hba,
+ 	}
+ 
+ 	/* Check wherher we will not copy more data, than available */
+-	if (is_kmalloc && param_size > buff_len)
+-		param_size = buff_len;
++	if (is_kmalloc && param_offset + param_size > buff_len)
++		param_size = buff_len - param_offset;
+ 
+ 	if (is_kmalloc)
+ 		memcpy(param_read_buf, &desc_buf[param_offset], param_size);

@@ -1,0 +1,36 @@
+From bf62a163e6508d79a05f360624672743424687f7 Mon Sep 17 00:00:00 2001
+From: JohnnLee <johnnlee@google.com>
+Date: Tue, 28 Dec 2021 18:52:20 +0800
+Subject: [PATCH] serial: msm_geni_serial: Fix console log false start issue
+
+With the commit d0e6e429d99a after merging android-4.14-stable
+(4.14.257), it is possible to re-configure the preferred console
+when the serial ports are added even if the cmdline parameter
+'console' is set as null.
+
+Set the flag 'console_set_on_cmdline' as 1 directly since
+we do not need to setup the console at runtime.
+
+Bug: 211946493
+Bug: 210364486
+Change-Id: I2f472520ad5ff8593878cfd4f818febc965d828e
+Signed-off-by: JohnnLee <johnnlee@google.com>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/tty/serial/msm_geni_serial.c | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/drivers/tty/serial/msm_geni_serial.c b/drivers/tty/serial/msm_geni_serial.c
+index 55db39d30537c..76180ee3918cb 100644
+--- a/drivers/tty/serial/msm_geni_serial.c
++++ b/drivers/tty/serial/msm_geni_serial.c
+@@ -3445,6 +3445,9 @@ static int msm_geni_serial_probe(struct platform_device *pdev)
+ 	if (ret)
+ 		goto exit_geni_serial_probe;
+ 
++	/* Set the flag to prevent to set up the console at runtime */
++	console_set_on_cmdline = 1;
++
+ 	ret = uart_add_one_port(drv, uport);
+ 	if (ret)
+ 		goto exit_geni_serial_probe;

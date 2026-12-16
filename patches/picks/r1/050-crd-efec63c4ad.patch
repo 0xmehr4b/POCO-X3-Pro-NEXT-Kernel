@@ -1,0 +1,88 @@
+From efec63c4ad9f81f0160719785d1157327b6dcdb5 Mon Sep 17 00:00:00 2001
+From: Can Guo <cang@codeaurora.org>
+Date: Tue, 6 Apr 2021 03:31:49 -0700
+Subject: [PATCH] block: pm: Fix possible unbalanced nr_pending
+
+When someone calls blk_get_request() and blk_put_request() without invoking
+blk_execute_rq() in between, nr_pending will be unbalanced. Fix this by
+adding a flag, namely the RQF_PM_ADDED, to track the usage of nr_pending,
+so that blk_pm_put_request() won't touch nr_pending if the flag is not set.
+Extra care should be given to blk_pm_requeue_request(), because blk-flush.c
+inserts flush requests into queue without calling blk_pm_add_request(), if
+the flush requests get requeued by LLD, blk_pm_requeue_request() should
+anyways decrease nr_pending in this situation to keep it balanced.
+
+Change-Id: I7baa2049ac532e4fd22a0ce358133ba88266a314
+Signed-off-by: Ziqi Chen <ziqichen@codeaurora.org>
+Signed-off-by: Can Guo <cang@codeaurora.org>
+Signed-off-by: UtsavBalar1231 <utsavbalar1231@gmail.com>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ block/blk-core.c       |  8 ++++++--
+ block/elevator.c       | 15 +++++++++++----
+ include/linux/blkdev.h |  2 ++
+ 3 files changed, 19 insertions(+), 6 deletions(-)
+
+diff --git a/block/blk-core.c b/block/blk-core.c
+index 2ee58372bad74..38506742e44e6 100644
+--- a/block/blk-core.c
++++ b/block/blk-core.c
+@@ -1638,8 +1638,12 @@ EXPORT_SYMBOL_GPL(part_round_stats);
+ #ifdef CONFIG_PM
+ static void blk_pm_put_request(struct request *rq)
+ {
+-	if (rq->q->dev && !(rq->rq_flags & RQF_PM) && !--rq->q->nr_pending)
+-		pm_runtime_mark_last_busy(rq->q->dev);
++	if (rq->q->dev && !(rq->rq_flags & RQF_PM) &&
++	    (rq->rq_flags & RQF_PM_ADDED)) {
++		rq->rq_flags &= ~RQF_PM_ADDED;
++		if (!--rq->q->nr_pending)
++			pm_runtime_mark_last_busy(rq->q->dev);
++	}
+ }
+ #else
+ static inline void blk_pm_put_request(struct request *rq) {}
+diff --git a/block/elevator.c b/block/elevator.c
+index 8320d97240bec..f82eb4db777c1 100644
+--- a/block/elevator.c
++++ b/block/elevator.c
+@@ -581,15 +581,22 @@ void elv_bio_merged(struct request_queue *q, struct request *rq,
+ #ifdef CONFIG_PM
+ static void blk_pm_requeue_request(struct request *rq)
+ {
+-	if (rq->q->dev && !(rq->rq_flags & RQF_PM))
++	if (rq->q->dev && !(rq->rq_flags & RQF_PM) &&
++	    (rq->rq_flags & (RQF_PM_ADDED | RQF_FLUSH_SEQ))) {
++		rq->rq_flags &= ~RQF_PM_ADDED;
+ 		rq->q->nr_pending--;
++	}
+ }
+ 
+ static void blk_pm_add_request(struct request_queue *q, struct request *rq)
+ {
+-	if (q->dev && !(rq->rq_flags & RQF_PM) && q->nr_pending++ == 0 &&
+-	    (q->rpm_status == RPM_SUSPENDED || q->rpm_status == RPM_SUSPENDING))
+-		pm_request_resume(q->dev);
++	if (q->dev && !(rq->rq_flags & RQF_PM)) {
++		rq->rq_flags |= RQF_PM_ADDED;
++		if (q->nr_pending++ == 0 &&
++		    (q->rpm_status == RPM_SUSPENDED ||
++		     q->rpm_status == RPM_SUSPENDING))
++			pm_request_resume(q->dev);
++	}
+ }
+ #else
+ static inline void blk_pm_requeue_request(struct request *rq) {}
+diff --git a/include/linux/blkdev.h b/include/linux/blkdev.h
+index b54c562502776..ccaab3d40b418 100644
+--- a/include/linux/blkdev.h
++++ b/include/linux/blkdev.h
+@@ -127,6 +127,8 @@ typedef __u32 __bitwise req_flags_t;
+ /* Look at ->special_vec for the actual data payload instead of the
+    bio chain. */
+ #define RQF_SPECIAL_PAYLOAD	((__force req_flags_t)(1 << 18))
++/* increased nr_pending for this request */
++#define RQF_PM_ADDED		((__force req_flags_t)(1 << 19))
+ 
+ /* flags that prevent us from merging requests: */
+ #define RQF_NOMERGE_FLAGS \

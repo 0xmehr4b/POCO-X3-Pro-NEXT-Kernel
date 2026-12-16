@@ -1,0 +1,24 @@
+From 9f2ba60ac7597a75044dbfef9f48bf58c3088510 Mon Sep 17 00:00:00 2001
+From: Lvyana-ren <oldnisa@gmail.com>
+Date: Tue, 10 Nov 2026 11:29:35 +0700
+Subject: [PATCH] devfreq: fix double list_del on governor init failure
+
+---
+ drivers/devfreq/devfreq.c | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/devfreq/devfreq.c b/drivers/devfreq/devfreq.c
+index ffa38b2a8474..4cac8be892c1 100644
+--- a/drivers/devfreq/devfreq.c
++++ b/drivers/devfreq/devfreq.c
+@@ -629,7 +629,9 @@ struct devfreq *devfreq_add_device(struct device *dev,
+ 	return devfreq;
+ 
+ err_init:
+-	list_del(&devfreq->node);
++	/* device_unregister() invokes devfreq_dev_release(), which removes
++	 * devfreq->node from devfreq_list. Do not list_del() here as well.
++	 */
+ 	mutex_unlock(&devfreq_list_lock);
+ 
+ 	device_unregister(&devfreq->dev);

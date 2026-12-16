@@ -1,0 +1,38 @@
+From ff75af8c90e3b3c74c8f8dd78d2df523d3cfc78e Mon Sep 17 00:00:00 2001
+From: Surabhi Vishnoi <svishnoi@codeaurora.org>
+Date: Sat, 14 May 2022 21:01:15 +0200
+Subject: [PATCH] qcacld-3.0: Fix null pointer dereference in bus suspend
+ related code
+
+Fix hdd_ctx null pointer derefernce issue in hdd bus suspend
+related code by addition of hdd_ctx null check before its use.
+
+Change-Id: Iea92dcdf8591e61853af233f8e28fe7e0f9ec4bf
+CRs-Fixed: 3144126
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/staging/qcacld-3.0/core/hdd/src/wlan_hdd_driver_ops.c | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/drivers/staging/qcacld-3.0/core/hdd/src/wlan_hdd_driver_ops.c b/drivers/staging/qcacld-3.0/core/hdd/src/wlan_hdd_driver_ops.c
+index 2a7108abb5e05..71939b0f34dbf 100644
+--- a/drivers/staging/qcacld-3.0/core/hdd/src/wlan_hdd_driver_ops.c
++++ b/drivers/staging/qcacld-3.0/core/hdd/src/wlan_hdd_driver_ops.c
+@@ -1098,6 +1098,8 @@ static int __wlan_hdd_bus_suspend(struct wow_enable_params wow_params)
+ 	hdd_info("starting bus suspend");
+ 
+ 	hdd_ctx = cds_get_context(QDF_MODULE_ID_HDD);
++	if (!hdd_ctx)
++		return -ENODEV;
+ 
+ 	err = wlan_hdd_validate_context(hdd_ctx);
+ 	if (err)
+@@ -1751,6 +1753,8 @@ static int wlan_hdd_pld_suspend(struct device *dev,
+ 	struct hdd_context *hdd_ctx;
+ 
+ 	hdd_ctx = cds_get_context(QDF_MODULE_ID_HDD);
++	if (!hdd_ctx)
++		return -ENODEV;
+ 
+ 	errno = wlan_hdd_validate_context(hdd_ctx);
+ 	if (errno)

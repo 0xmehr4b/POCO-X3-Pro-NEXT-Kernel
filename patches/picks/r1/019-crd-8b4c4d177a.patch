@@ -1,0 +1,29 @@
+From 8b4c4d177ad3f61eae7f1d6b739211999b17eeb3 Mon Sep 17 00:00:00 2001
+From: Sultan Alsawaf <sultan@kerneltoast.com>
+Date: Mon, 1 Mar 2021 22:18:35 -0800
+Subject: [PATCH] qcacld-3.0: Fix uninitialized sessionId usage on error
+
+The return value from csr_roam_get_session_id_from_bssid() isn't
+checked, and when it returns an error, it won't initialize sessionId.
+Fix it by checking the return value, and exiting when there's an error.
+
+Signed-off-by: Sultan Alsawaf <sultan@kerneltoast.com>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/staging/qcacld-3.0/core/sme/src/csr/csr_api_roam.c | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/drivers/staging/qcacld-3.0/core/sme/src/csr/csr_api_roam.c b/drivers/staging/qcacld-3.0/core/sme/src/csr/csr_api_roam.c
+index 1c1ba3e56e714..4432fb9d9e996 100644
+--- a/drivers/staging/qcacld-3.0/core/sme/src/csr/csr_api_roam.c
++++ b/drivers/staging/qcacld-3.0/core/sme/src/csr/csr_api_roam.c
+@@ -11111,6 +11111,9 @@ void csr_roam_joined_state_msg_processor(struct mac_context *mac, void *msg_buf)
+ 							(struct qdf_mac_addr *)
+ 							   pUpperLayerAssocCnf->
+ 							   bssId, &sessionId);
++		if (!QDF_IS_STATUS_SUCCESS(status))
++			return;
++
+ 		pSession = CSR_GET_SESSION(mac, sessionId);
+ 
+ 		if (!pSession) {

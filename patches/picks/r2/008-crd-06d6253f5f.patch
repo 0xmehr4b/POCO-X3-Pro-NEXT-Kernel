@@ -1,0 +1,45 @@
+From 06d6253f5fee687faca6e20d8ad4f38b1cec60ea Mon Sep 17 00:00:00 2001
+From: Jaegeuk Kim <jaegeuk@google.com>
+Date: Tue, 21 Jul 2020 21:35:54 -0700
+Subject: [PATCH] scsi: ufs: handle error to avoid kernel panic
+
+storage-qa/generic/010 reported a RAMDUMP on reboot test.
+
+[  532.682030] c7      1 debug-reboot: Create reboot monitor timer now
+[  532.695337] c7      1 iommu: Removing device paintbox-ipu from group 54
+[  532.702153] c7      1 iommu: Removing device ipu-iommu from group 54
+[  532.711121] c5      1 sd 0:0:0:0: [sda] Synchronizing SCSI cache
+[  532.720128] c5      1 ufshcd-qcom 1d84000.ufshc: ufshcd_query_attr_retry: query attribute, idn 13, failed with error -19 after 3 retires
+[  532.732754] c5      1 ufshcd-qcom 1d84000.ufshc: ufshcd_disable_auto_bkops: failed to enable exception event -19
+
+ -> suspect this causes the below aborts.
+
+[  532.759830] c3      0 Synchronous External Abort: synchronous external abort (0x96000010) at 0xffffff800c80403c
+[  532.770231] c3      0 Internal error: : 96000010 [#1] PREEMPT SMP
+[  532.776517] c3      0 Modules linked in: ftm5(O) heatmap videobuf2_vmalloc videobuf2_memops lkdtm adsp_loader_dlkm stub_dlkm usf_dlkm native_dlkm machine_dlkm platform_dlkm wcd_cpe_dlkm wsa881x_dlkm wcd934x_dlkm wcd9360_dlkm mbhc_dlkm wcd9xxx_dlkm swr_ctrl_dlkm cs35l36_dlkm q6_dlkm swr_dlkm apr_dlkm q6_notifier_dlkm q6_pdr_dlkm wglink_dlkm wcd_spi_dlkm wcd_core_dlkm pinctrl_wcd_dlkm msm_11ad_proxy wlan(O)
+[  532.813577] c3      0 Process swapper/3 (pid: 0, stack limit = 0x00000000aafbbfba)
+[  532.821384] c3      0 CPU: 3 PID: 0 Comm: swapper/3 Tainted: G S         O    4.14.180-36668-gf872280691f4_audio-gab11b12 #1
+
+Change-Id: Ic32bc45cc02ef561f75348d69e86d348587d9dd3
+Signed-off-by: Jaegeuk Kim <jaegeuk@google.com>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/scsi/ufs/ufshcd.c | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/scsi/ufs/ufshcd.c b/drivers/scsi/ufs/ufshcd.c
+index a07ed9ae2f4ad..1903e20249983 100644
+--- a/drivers/scsi/ufs/ufshcd.c
++++ b/drivers/scsi/ufs/ufshcd.c
+@@ -10304,7 +10304,10 @@ static int ufshcd_suspend(struct ufs_hba *hba, enum ufs_pm_op pm_op)
+ 	     ((ufshcd_is_runtime_pm(pm_op) && !hba->auto_bkops_enabled) ||
+ 	       !ufshcd_is_runtime_pm(pm_op))) {
+ 		/* ensure that bkops is disabled */
+-		ufshcd_disable_auto_bkops(hba);
++		ret = ufshcd_disable_auto_bkops(hba);
++		if (ret)
++			goto enable_gating;
++
+ 		ret = ufshcd_set_dev_pwr_mode(hba, req_dev_pwr_mode);
+ 		if (ret)
+ 			goto enable_gating;

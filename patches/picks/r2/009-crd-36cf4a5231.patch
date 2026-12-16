@@ -1,0 +1,33 @@
+From 36cf4a5231cca0afe01098d6d8d339bb63d703fc Mon Sep 17 00:00:00 2001
+From: Leo Liou <leoliou@google.com>
+Date: Wed, 1 Jul 2020 18:39:38 +0800
+Subject: [PATCH] scsi: ufs: Fix ufshcd_probe_hba() return value when fails to
+ reinit
+
+A non-zero return value could come from ufshcd_hba_enable() when the
+host fails at reinit flow. But ufshcd_probe_hba() didn't take the error
+value of this case. The patch is to fix this issue.
+
+Bug: 160290772
+Change-Id: Iedceeaeb056fe9fb519370ec42424e0542a73ed2
+Signed-off-by: Leo Liou <leoliou@google.com>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/scsi/ufs/ufshcd.c | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/scsi/ufs/ufshcd.c b/drivers/scsi/ufs/ufshcd.c
+index 1903e20249983..cda80b714267b 100644
+--- a/drivers/scsi/ufs/ufshcd.c
++++ b/drivers/scsi/ufs/ufshcd.c
+@@ -8902,8 +8902,8 @@ static int ufshcd_probe_hba(struct ufs_hba *hba)
+ 		ufshcd_hba_stop(hba, false);
+ 		spin_unlock_irqrestore(hba->host->host_lock, flags);
+ 
+-		err = ufshcd_hba_enable(hba);
+-		if (err)
++		ret = ufshcd_hba_enable(hba);
++		if (ret)
+ 			goto out;
+ 
+ 		goto reinit;

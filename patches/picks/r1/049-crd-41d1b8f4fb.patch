@@ -1,0 +1,184 @@
+From 41d1b8f4fb28331e11f140041fa16b6c3d79f290 Mon Sep 17 00:00:00 2001
+From: Andrzej Perczak <linux@andrzejperczak.com>
+Date: Mon, 4 Jul 2022 15:59:09 +0200
+Subject: [PATCH] qcacld: Fix uninitalized spinlock usage
+
+Some functions are not guarded with debug flag which caused
+uninitialized spinlock usage. Found with runtime tests.
+
+Change-Id: Ie40706dd2cfffa6846fbbdd919cd26993ca3bf37
+Signed-off-by: Andrzej Perczak <linux@andrzejperczak.com>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ .../staging/qcacld-3.0/core/dp/txrx/ol_tx.h   |  4 +-
+ .../qcacld-3.0/core/dp/txrx/ol_tx_ll.c        | 98 +++++++++----------
+ .../core/dp/txrx/ol_tx_ll_fastpath.c          |  4 +
+ 3 files changed, 56 insertions(+), 50 deletions(-)
+
+diff --git a/drivers/staging/qcacld-3.0/core/dp/txrx/ol_tx.h b/drivers/staging/qcacld-3.0/core/dp/txrx/ol_tx.h
+index b3c69dee358e4..6de584ac17716 100644
+--- a/drivers/staging/qcacld-3.0/core/dp/txrx/ol_tx.h
++++ b/drivers/staging/qcacld-3.0/core/dp/txrx/ol_tx.h
+@@ -267,13 +267,15 @@ void ol_tso_seg_list_init(struct ol_txrx_pdev_t *pdev, uint32_t num_seg);
+ void ol_tso_seg_list_deinit(struct ol_txrx_pdev_t *pdev);
+ void ol_tso_num_seg_list_init(struct ol_txrx_pdev_t *pdev, uint32_t num_seg);
+ void ol_tso_num_seg_list_deinit(struct ol_txrx_pdev_t *pdev);
+-uint32_t ol_tx_tso_get_stats_idx(struct ol_txrx_pdev_t *pdev);
+ uint8_t ol_tx_prepare_tso(ol_txrx_vdev_handle vdev,
+ 			  qdf_nbuf_t msdu,
+ 			  struct ol_txrx_msdu_info_t *msdu_info);
++#if defined(FEATURE_TSO_DEBUG)
++uint32_t ol_tx_tso_get_stats_idx(struct ol_txrx_pdev_t *pdev);
+ void ol_tx_tso_update_stats(struct ol_txrx_pdev_t *pdev,
+ 			    struct qdf_tso_info_t  *tso_info, qdf_nbuf_t msdu,
+ 			    uint32_t tso_msdu_idx);
++#endif
+ #else
+ static inline uint32_t ol_tx_tso_get_stats_idx(struct ol_txrx_pdev_t *pdev)
+ {
+diff --git a/drivers/staging/qcacld-3.0/core/dp/txrx/ol_tx_ll.c b/drivers/staging/qcacld-3.0/core/dp/txrx/ol_tx_ll.c
+index 6d697ce331f1e..8a265c6556aed 100644
+--- a/drivers/staging/qcacld-3.0/core/dp/txrx/ol_tx_ll.c
++++ b/drivers/staging/qcacld-3.0/core/dp/txrx/ol_tx_ll.c
+@@ -434,55 +434,6 @@ uint8_t ol_tx_prepare_tso(ol_txrx_vdev_handle vdev,
+ 	return 0;
+ }
+ 
+-/**
+- * ol_tx_tso_update_stats() - update TSO stats
+- * @pdev: pointer to ol_txrx_pdev_t structure
+- * @msdu_info: tso msdu_info for the msdu
+- * @msdu: tso mdsu for which stats are updated
+- * @tso_msdu_idx: stats index in the global TSO stats array where stats will be
+- *                updated
+- *
+- * Return: None
+- */
+-void ol_tx_tso_update_stats(struct ol_txrx_pdev_t *pdev,
+-			    struct qdf_tso_info_t  *tso_info, qdf_nbuf_t msdu,
+-			    uint32_t tso_msdu_idx)
+-{
+-	TXRX_STATS_TSO_HISTOGRAM(pdev, tso_info->num_segs);
+-	TXRX_STATS_TSO_GSO_SIZE_UPDATE(pdev, tso_msdu_idx,
+-				       qdf_nbuf_tcp_tso_size(msdu));
+-	TXRX_STATS_TSO_TOTAL_LEN_UPDATE(pdev,
+-					tso_msdu_idx, qdf_nbuf_len(msdu));
+-	TXRX_STATS_TSO_NUM_FRAGS_UPDATE(pdev, tso_msdu_idx,
+-					qdf_nbuf_get_nr_frags(msdu));
+-}
+-
+-/**
+- * ol_tx_tso_get_stats_idx() - retrieve global TSO stats index and increment it
+- * @pdev: pointer to ol_txrx_pdev_t structure
+- *
+- * Retrieve  the current value of the global variable and increment it. This is
+- * done in a spinlock as the global TSO stats may be accessed in parallel by
+- * multiple TX streams.
+- *
+- * Return: The current value of TSO stats index.
+- */
+-uint32_t ol_tx_tso_get_stats_idx(struct ol_txrx_pdev_t *pdev)
+-{
+-	uint32_t msdu_stats_idx = 0;
+-
+-	qdf_spin_lock_bh(&pdev->stats.pub.tx.tso.tso_stats_lock);
+-	msdu_stats_idx = pdev->stats.pub.tx.tso.tso_info.tso_msdu_idx;
+-	pdev->stats.pub.tx.tso.tso_info.tso_msdu_idx++;
+-	pdev->stats.pub.tx.tso.tso_info.tso_msdu_idx &=
+-					NUM_MAX_TSO_MSDUS_MASK;
+-	qdf_spin_unlock_bh(&pdev->stats.pub.tx.tso.tso_stats_lock);
+-
+-	TXRX_STATS_TSO_RESET_MSDU(pdev, msdu_stats_idx);
+-
+-	return msdu_stats_idx;
+-}
+-
+ /**
+  * ol_tso_seg_list_init() - function to initialise the tso seg freelist
+  * @pdev: the data physical device sending the data
+@@ -691,6 +642,55 @@ void ol_tso_num_seg_list_deinit(struct ol_txrx_pdev_t *pdev)
+ #endif /* FEATURE_TSO */
+ 
+ #if defined(FEATURE_TSO) && defined(FEATURE_TSO_DEBUG)
++/**
++ * ol_tx_tso_update_stats() - update TSO stats
++ * @pdev: pointer to ol_txrx_pdev_t structure
++ * @msdu_info: tso msdu_info for the msdu
++ * @msdu: tso mdsu for which stats are updated
++ * @tso_msdu_idx: stats index in the global TSO stats array where stats will be
++ *                updated
++ *
++ * Return: None
++ */
++void ol_tx_tso_update_stats(struct ol_txrx_pdev_t *pdev,
++			    struct qdf_tso_info_t  *tso_info, qdf_nbuf_t msdu,
++			    uint32_t tso_msdu_idx)
++{
++	TXRX_STATS_TSO_HISTOGRAM(pdev, tso_info->num_segs);
++	TXRX_STATS_TSO_GSO_SIZE_UPDATE(pdev, tso_msdu_idx,
++				       qdf_nbuf_tcp_tso_size(msdu));
++	TXRX_STATS_TSO_TOTAL_LEN_UPDATE(pdev,
++					tso_msdu_idx, qdf_nbuf_len(msdu));
++	TXRX_STATS_TSO_NUM_FRAGS_UPDATE(pdev, tso_msdu_idx,
++					qdf_nbuf_get_nr_frags(msdu));
++}
++
++/**
++ * ol_tx_tso_get_stats_idx() - retrieve global TSO stats index and increment it
++ * @pdev: pointer to ol_txrx_pdev_t structure
++ *
++ * Retrieve  the current value of the global variable and increment it. This is
++ * done in a spinlock as the global TSO stats may be accessed in parallel by
++ * multiple TX streams.
++ *
++ * Return: The current value of TSO stats index.
++ */
++uint32_t ol_tx_tso_get_stats_idx(struct ol_txrx_pdev_t *pdev)
++{
++	uint32_t msdu_stats_idx = 0;
++
++	qdf_spin_lock_bh(&pdev->stats.pub.tx.tso.tso_stats_lock);
++	msdu_stats_idx = pdev->stats.pub.tx.tso.tso_info.tso_msdu_idx;
++	pdev->stats.pub.tx.tso.tso_info.tso_msdu_idx++;
++	pdev->stats.pub.tx.tso.tso_info.tso_msdu_idx &=
++					NUM_MAX_TSO_MSDUS_MASK;
++	qdf_spin_unlock_bh(&pdev->stats.pub.tx.tso.tso_stats_lock);
++
++	TXRX_STATS_TSO_RESET_MSDU(pdev, msdu_stats_idx);
++
++	return msdu_stats_idx;
++}
++
+ void ol_txrx_tso_stats_init(ol_txrx_pdev_handle pdev)
+ {
+ 	qdf_spinlock_create(&pdev->stats.pub.tx.tso.tso_stats_lock);
+diff --git a/drivers/staging/qcacld-3.0/core/dp/txrx/ol_tx_ll_fastpath.c b/drivers/staging/qcacld-3.0/core/dp/txrx/ol_tx_ll_fastpath.c
+index 3c13c1702dfb2..4dbf961d24fed 100644
+--- a/drivers/staging/qcacld-3.0/core/dp/txrx/ol_tx_ll_fastpath.c
++++ b/drivers/staging/qcacld-3.0/core/dp/txrx/ol_tx_ll_fastpath.c
+@@ -339,7 +339,9 @@ ol_tx_ll_fast(ol_txrx_vdev_handle vdev, qdf_nbuf_t msdu_list)
+ 	uint32_t pkt_download_len;
+ 	uint32_t ep_id = HTT_EPID_GET(pdev->htt_pdev);
+ 	struct ol_txrx_msdu_info_t msdu_info;
++#if defined(FEATURE_TSO_DEBUG)
+ 	uint32_t tso_msdu_stats_idx = 0;
++#endif
+ 
+ 	qdf_mem_zero(&msdu_info, sizeof(msdu_info));
+ 	msdu_info.htt.info.l2_hdr_type = vdev->pdev->htt_pkt_type;
+@@ -368,6 +370,7 @@ ol_tx_ll_fast(ol_txrx_vdev_handle vdev, qdf_nbuf_t msdu_list)
+ 
+ 		segments = msdu_info.tso_info.num_segs;
+ 
++#if defined(FEATURE_TSO_DEBUG)
+ 		if (msdu_info.tso_info.is_tso) {
+ 			tso_msdu_stats_idx =
+ 					ol_tx_tso_get_stats_idx(vdev->pdev);
+@@ -376,6 +379,7 @@ ol_tx_ll_fast(ol_txrx_vdev_handle vdev, qdf_nbuf_t msdu_list)
+ 					       &(msdu_info.tso_info),
+ 					       msdu, tso_msdu_stats_idx);
+ 		}
++#endif
+ 
+ 		/*
+ 		 * The netbuf may get linked into a different list

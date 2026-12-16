@@ -1,0 +1,50 @@
+From e25d21970083ccccaea2a11c085e38a80afd2feb Mon Sep 17 00:00:00 2001
+From: Woody Lin <woodylin@google.com>
+Date: Tue, 25 Feb 2020 23:02:40 +0800
+Subject: [PATCH] led-class: Fix a led-class de-init bug
+
+Disable the `led_cdev' via `led_sysfs_disable()' when unregistering it.
+This fixes a race condition bug that since device references might still
+held by any leds_class attribute file opener after this, so `led_cdev'
+can be accessed even after the unregistering. Disable the led sysfs of
+it to avoid later accesses from sub-modules of led-class, e.g., the
+`led_trigger_store()'.
+
+Bug: 146829723
+Change-Id: Ic492552405d0fe294d0833a685eb68243907aabb
+Signed-off-by: Woody Lin <woodylin@google.com>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/leds/led-class.c | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/leds/led-class.c b/drivers/leds/led-class.c
+index c7972d8e7ad51..ae1ebaf419edd 100644
+--- a/drivers/leds/led-class.c
++++ b/drivers/leds/led-class.c
+@@ -318,6 +318,7 @@ EXPORT_SYMBOL_GPL(of_led_classdev_register);
+  */
+ void led_classdev_unregister(struct led_classdev *led_cdev)
+ {
++	mutex_lock(&led_cdev->led_access);
+ #ifdef CONFIG_LEDS_TRIGGERS
+ 	down_write(&led_cdev->trigger_lock);
+ 	if (led_cdev->trigger)
+@@ -326,6 +327,8 @@ void led_classdev_unregister(struct led_classdev *led_cdev)
+ #endif
+ 
+ 	led_cdev->flags |= LED_UNREGISTERING;
++	led_sysfs_disable(led_cdev);
++	mutex_unlock(&led_cdev->led_access);
+ 
+ 	/* Stop blinking */
+ 	led_stop_software_blink(led_cdev);
+@@ -342,8 +345,6 @@ void led_classdev_unregister(struct led_classdev *led_cdev)
+ 	down_write(&leds_list_lock);
+ 	list_del(&led_cdev->node);
+ 	up_write(&leds_list_lock);
+-
+-	mutex_destroy(&led_cdev->led_access);
+ }
+ EXPORT_SYMBOL_GPL(led_classdev_unregister);
+ 

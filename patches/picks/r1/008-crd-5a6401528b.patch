@@ -1,0 +1,69 @@
+From 5a6401528bcfd400dba0d67f53b4374422cee6f1 Mon Sep 17 00:00:00 2001
+From: Chris Lew <clew@codeaurora.org>
+Date: Fri, 11 Sep 2020 20:42:55 -0700
+Subject: [PATCH] soc: qcom: smp2p: Add proper retrigger detection
+
+Currently, smp2p relies on the hwirq resend feature to retrigger irqs
+that were missed because the irq was disabled at the time of receiving
+it. The hwirq resend feature will retrigger the parent smp2p interrupt.
+In order to keep track of what children needed to be retriggered, the
+pending bitmap was added.
+
+After calling handle_nested_irq, smp2p checks if the interrupt is
+enabled and sets the pending bit if the interrupt is not enabled. There
+is a small window where a client can enable the interrupt between
+calling handle_nested_irq and checking if the interrupt is enabled.
+If this happens, the interrupt is never called when the parent smp2p
+interrupt is retriggered.
+
+Add the irq_retrigger callback so smp2p can know which child interrupts
+need to be retriggered. Set the pending bits accordingly.
+
+Change-Id: I774b6ef91e22edbd55ddfffbbb3ae6062d48a560
+Signed-off-by: Chris Lew <clew@codeaurora.org>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/soc/qcom/smp2p.c | 18 +++++++++++++-----
+ 1 file changed, 13 insertions(+), 5 deletions(-)
+
+diff --git a/drivers/soc/qcom/smp2p.c b/drivers/soc/qcom/smp2p.c
+index 4f17667cabe28..d39e9ffddff0b 100644
+--- a/drivers/soc/qcom/smp2p.c
++++ b/drivers/soc/qcom/smp2p.c
+@@ -288,11 +288,7 @@ static void qcom_smp2p_notify_in(struct qcom_smp2p *smp2p)
+ 			    (!(val & BIT(i)) && test_bit(i, entry->irq_falling))) {
+ 				irq_pin = irq_find_mapping(entry->domain, i);
+ 				handle_nested_irq(irq_pin);
+-
+-				if (test_bit(i, entry->irq_enabled))
+-					clear_bit(i, entry->irq_pending);
+-				else
+-					set_bit(i, entry->irq_pending);
++				clear_bit(i, entry->irq_pending);
+ 			}
+ 		}
+ 	}
+@@ -391,11 +387,23 @@ static int smp2p_set_irq_type(struct irq_data *irqd, unsigned int type)
+ 	return 0;
+ }
+ 
++static int smp2p_retrigger_irq(struct irq_data *irqd)
++{
++	struct smp2p_entry *entry = irq_data_get_irq_chip_data(irqd);
++	irq_hw_number_t irq = irqd_to_hwirq(irqd);
++
++	SMP2P_INFO("%d: %s: %lu\n", entry->smp2p->remote_pid, entry->name, irq);
++	set_bit(irq, entry->irq_pending);
++
++	return 0;
++}
++
+ static struct irq_chip smp2p_irq_chip = {
+ 	.name           = "smp2p",
+ 	.irq_mask       = smp2p_mask_irq,
+ 	.irq_unmask     = smp2p_unmask_irq,
+ 	.irq_set_type	= smp2p_set_irq_type,
++	.irq_retrigger	= smp2p_retrigger_irq,
+ };
+ 
+ static int smp2p_irq_map(struct irq_domain *d,
