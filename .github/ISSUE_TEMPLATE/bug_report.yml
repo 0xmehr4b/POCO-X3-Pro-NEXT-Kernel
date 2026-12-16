@@ -1,0 +1,38 @@
+name: Bug report
+description: Something is wrong with the kernel
+labels: [bug]
+body:
+  - type: input
+    id: zip
+    attributes:
+      label: Zip
+      description: Exact file name you flashed
+      placeholder: NEXT-vayu-20261216-hardened.zip
+    validations:
+      required: true
+  - type: input
+    id: rom
+    attributes:
+      label: ROM and Android version
+      placeholder: Infinity-X 4.3, Android 17
+    validations:
+      required: true
+  - type: dropdown
+    id: device
+    attributes:
+      label: Device
+      options: [vayu, bhima]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what you got
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Attach dmesg and logcat (as root). Remove anything personal first.
