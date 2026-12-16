@@ -1,0 +1,25 @@
+# Patches
+
+Applied by `build/build.sh` on top of the pinned sources. Don't apply them by
+hand. The script decides the order, what to skip, and checks the result.
+
+| Folder | What |
+|:--|:--|
+| `kernel/` | Base series: charge cap, module boot fix, NoMount wiring, refresh rate list, display fix. `0002` and `0007` are skipped (already in SuSFS 2.4.0) |
+| `wiring/` | KernelSU Next wiring and manual hooks, SuSFS upstream fixes, crDroid pstore fixes |
+| `KernelSU-Next/` | SuSFS bridge and SuSFS SIDs for KernelSU Next |
+| `picks/rN/` | Upstream commits per build rung, listed in each `list.txt` |
+
+A pick goes in only if it applies cleanly. Otherwise it is skipped and logged. A pick
+that breaks the build or adds a compiler warning is reverted.
+
+| Rung | Picks |
+|:--|:--|
+| `r1` | Device fixes |
+| `r2` | Linux 4.14.357+1 to +17 backports, storage, mm, scheduler |
+| `r3` | Display and GPU commit path |
+| `r5` | procfs, smaps, IDA backports |
+| `r7` | LineageOS schedtune 8 groups, crDroid 17.0 fixes |
+| `r9` | crDroid 17.0: camera `cam_fd`, headset buttons, A76 tuning. The other three were already in the tree |
+
+Small one-line source edits live in `build/edits.py`, grouped by rung.

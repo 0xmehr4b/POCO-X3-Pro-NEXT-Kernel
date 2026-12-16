@@ -1,0 +1,23 @@
+From: builder <b@local>
+Subject: [PATCH] drivers: wire KernelSU-Next (Kconfig + Makefile)
+
+Extracted from patches/kernel/0002 (KSU hunks only, no SuSFS), V10.
+---
+diff --git a/drivers/Kconfig b/drivers/Kconfig
+--- a/drivers/Kconfig
++++ b/drivers/Kconfig
+@@ -229,4 +229,5 @@ source "drivers/halls/Kconfig"
+ 
+ source "drivers/trusty/Kconfig"
+ 
++source "drivers/kernelsu/Kconfig"
+ endmenu
+diff --git a/drivers/Makefile b/drivers/Makefile
+--- a/drivers/Makefile
++++ b/drivers/Makefile
+@@ -193,3 +193,5 @@ obj-$(CONFIG_TRUSTY)		+= trusty/
+ # GNSS driver
+ obj-$(CONFIG_GNSS_SIRF)		+= gnsssirf/
+ obj-$(CONFIG_GNSS)		+= gnss/
++
++obj-$(CONFIG_KSU) += kernelsu/

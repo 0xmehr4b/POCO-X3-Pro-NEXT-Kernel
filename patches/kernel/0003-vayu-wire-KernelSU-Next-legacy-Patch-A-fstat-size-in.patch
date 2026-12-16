@@ -1,0 +1,96 @@
+From debf862bfd72581d19658c69f27a8e16933cad28 Mon Sep 17 00:00:00 2001
+From: builder <builder@localhost>
+Date: Fri, 27 Nov 2026 04:12:05 +0000
+Subject: [PATCH 3/6] vayu: wire KernelSU-Next legacy + Patch A (fstat size
+ inflation), enable KSU/SuSFS, drop DEBUG_INFO
+
+- drivers/kernelsu -> ../KernelSU-Next/kernel (legacy e5f5ec99 + SuSFS bridge)
+- fs/stat.c: call ksu_handle_newfstat_ret()/ksu_handle_fstat64_ret()
+- defconfig otherwise Anymore 17: HZ 100, LSE off
+---
+ arch/arm64/configs/vayu_defconfig | 16 +++++++++++++++-
+ drivers/kernelsu                  |  1 +
+ fs/stat.c                         | 13 +++++++++++++
+ 3 files changed, 29 insertions(+), 1 deletion(-)
+ create mode 120000 drivers/kernelsu
+
+diff --git a/arch/arm64/configs/vayu_defconfig b/arch/arm64/configs/vayu_defconfig
+index 526148548071..388047d7596b 100644
+--- a/arch/arm64/configs/vayu_defconfig
++++ b/arch/arm64/configs/vayu_defconfig
+@@ -5737,7 +5737,7 @@ CONFIG_MESSAGE_LOGLEVEL_DEFAULT=4
+ #
+ # Compile-time checks and compiler options
+ #
+-CONFIG_DEBUG_INFO=y
++# CONFIG_DEBUG_INFO is not set
+ # CONFIG_DEBUG_INFO_REDUCED is not set
+ # CONFIG_DEBUG_INFO_SPLIT is not set
+ # CONFIG_DEBUG_INFO_DWARF4 is not set
+@@ -6272,3 +6272,17 @@ CONFIG_MSM_CSPL=y
+ #
+ CONFIG_RMNET_PERF=y
+ CONFIG_RMNET_SHS=y
++CONFIG_KSU=y
++CONFIG_KSU_MANUAL_HOOK=y
++CONFIG_KSU_SUSFS=y
++CONFIG_KSU_SUSFS_SUS_PATH=y
++CONFIG_KSU_SUSFS_SUS_MOUNT=y
++CONFIG_KSU_SUSFS_SUS_KSTAT=y
++CONFIG_KSU_SUSFS_SUS_MAP=y
++CONFIG_KSU_SUSFS_TRY_UMOUNT=y
++CONFIG_KSU_SUSFS_SPOOF_UNAME=y
++CONFIG_KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG=y
++CONFIG_KSU_SUSFS_OPEN_REDIRECT=y
++CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS=y
++CONFIG_KSU_SUSFS_ENABLE_LOG=y
++# CONFIG_KSU_SUSFS_SUS_MEMFD is not set
+diff --git a/drivers/kernelsu b/drivers/kernelsu
+new file mode 120000
+index 000000000000..b32a3654a683
+--- /dev/null
++++ b/drivers/kernelsu
+@@ -0,0 +1 @@
++../KernelSU-Next/kernel
+\ No newline at end of file
+diff --git a/fs/stat.c b/fs/stat.c
+index 9cd91a179dac..8dbdeda84e37 100644
+--- a/fs/stat.c
++++ b/fs/stat.c
+@@ -204,6 +204,11 @@ int vfs_statx_fd(unsigned int fd, struct kstat *stat,
+ EXPORT_SYMBOL(vfs_statx_fd);
+ #if defined(CONFIG_KSU) && !defined(CONFIG_KSU_TAMPER_SYSCALL_TABLE)
+ extern int ksu_handle_stat(int *dfd, const char __user **filename_user, int *flags);
++/* KSU-Next inflates init.rc's reported size so init leaves room for the ksud rc block */
++extern void ksu_handle_newfstat_ret(unsigned int *fd, struct stat __user **statbuf_ptr);
++#if defined(__ARCH_WANT_STAT64) || defined(__ARCH_WANT_COMPAT_STAT64)
++extern void ksu_handle_fstat64_ret(unsigned long *fd, struct stat64 __user **statbuf_ptr);
++#endif
+ #endif
+ 
+ /**
+@@ -441,6 +446,10 @@ SYSCALL_DEFINE2(newfstat, unsigned int, fd, struct stat __user *, statbuf)
+ 	if (!error)
+ 		error = cp_new_stat(&stat, statbuf);
+ 
++#if defined(CONFIG_KSU) && !defined(CONFIG_KSU_TAMPER_SYSCALL_TABLE)
++	if (!error)
++		ksu_handle_newfstat_ret(&fd, &statbuf);
++#endif
+ 	return error;
+ }
+ 
+@@ -561,6 +570,10 @@ SYSCALL_DEFINE2(fstat64, unsigned long, fd, struct stat64 __user *, statbuf)
+ 	if (!error)
+ 		error = cp_new_stat64(&stat, statbuf);
+ 
++#if defined(CONFIG_KSU) && !defined(CONFIG_KSU_TAMPER_SYSCALL_TABLE)
++	if (!error)
++		ksu_handle_fstat64_ret(&fd, &statbuf);
++#endif
+ 	return error;
+ }
+ 
+-- 
+2.43.0
+

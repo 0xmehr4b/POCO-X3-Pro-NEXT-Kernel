@@ -1,0 +1,54 @@
+From c69bc632aeba076ea14b9437b5fcb3d8ecb50d9a Mon Sep 17 00:00:00 2001
+From: builder <builder@localhost>
+Date: Fri, 27 Nov 2026 04:12:40 +0000
+Subject: [PATCH 4/6] fs: integrate NoMount v2.3.1 (maxsteeel/nomount dcd77d0)
+ built-in
+
+---
+ arch/arm64/configs/vayu_defconfig | 1 +
+ fs/Kconfig                        | 1 +
+ fs/Makefile                       | 2 ++
+ fs/nomount                        | 1 +
+ 4 files changed, 5 insertions(+)
+ create mode 120000 fs/nomount
+
+diff --git a/arch/arm64/configs/vayu_defconfig b/arch/arm64/configs/vayu_defconfig
+index 388047d7596b..66224e2623a8 100644
+--- a/arch/arm64/configs/vayu_defconfig
++++ b/arch/arm64/configs/vayu_defconfig
+@@ -6286,3 +6286,4 @@ CONFIG_KSU_SUSFS_OPEN_REDIRECT=y
+ CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS=y
+ CONFIG_KSU_SUSFS_ENABLE_LOG=y
+ # CONFIG_KSU_SUSFS_SUS_MEMFD is not set
++CONFIG_NOMOUNT=y
+diff --git a/fs/Kconfig b/fs/Kconfig
+index 314505f0b493..5d054db143c4 100644
+--- a/fs/Kconfig
++++ b/fs/Kconfig
+@@ -320,4 +320,5 @@ config FILE_TABLE_DEBUG
+ 	help
+ 	  This option enables debug of the open files using a global filetable
+ 
++source "fs/nomount/Kconfig"
+ endmenu
+diff --git a/fs/Makefile b/fs/Makefile
+index c9d9eef6b184..ef1ce26c9d72 100644
+--- a/fs/Makefile
++++ b/fs/Makefile
+@@ -137,3 +137,5 @@ obj-$(CONFIG_CEPH_FS)		+= ceph/
+ obj-$(CONFIG_PSTORE)		+= pstore/
+ obj-$(CONFIG_EFIVAR_FS)		+= efivarfs/
+ obj-$(CONFIG_EROFS_FS)		+= erofs/
++
++obj-$(CONFIG_NOMOUNT) += nomount/
+diff --git a/fs/nomount b/fs/nomount
+new file mode 120000
+index 000000000000..608c8422a2dc
+--- /dev/null
++++ b/fs/nomount
+@@ -0,0 +1 @@
++../NoMount/kernel/src
+\ No newline at end of file
+-- 
+2.43.0
+

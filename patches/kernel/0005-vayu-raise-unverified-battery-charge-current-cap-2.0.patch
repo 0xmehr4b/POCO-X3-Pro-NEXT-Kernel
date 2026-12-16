@@ -1,0 +1,29 @@
+From 385f10e0a2915562a3b832d03b5e831e4e60637c Mon Sep 17 00:00:00 2001
+From: builder <builder@localhost>
+Date: Fri, 27 Nov 2026 04:16:31 +0000
+Subject: [PATCH 5/6] vayu: raise unverified-battery charge current cap 2.0 A
+ -> 3.0 A
+
+Replacement (non-DS28E16-verified) batteries were capped at 2.0 A. FFC (4.475 V)
+stays disabled for unverified batteries by smblib_set_fastcharge_mode(); JEITA,
+thermal-engine levels and charge-pump thermal checks are unchanged.
+---
+ arch/arm64/boot/dts/qcom/xiaomi/overlay/vayu/vayu-sm8150.dtsi | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/arch/arm64/boot/dts/qcom/xiaomi/overlay/vayu/vayu-sm8150.dtsi b/arch/arm64/boot/dts/qcom/xiaomi/overlay/vayu/vayu-sm8150.dtsi
+index b65899889e98..508dfa069539 100644
+--- a/arch/arm64/boot/dts/qcom/xiaomi/overlay/vayu/vayu-sm8150.dtsi
++++ b/arch/arm64/boot/dts/qcom/xiaomi/overlay/vayu/vayu-sm8150.dtsi
+@@ -80,7 +80,7 @@ And public attribution of xiaomi platforms(like J20S and so and)
+ 	//			4480000  4000000>;
+ 	//mi,six-pin-step-chg;
+ 	//mi,six-pin-soc-th = <45>;
+-	mi,fcc-batt-unverify-ua = <2000000>;
++	mi,fcc-batt-unverify-ua = <3000000>;
+ 	mi,support-ffc;
+ 	qcom,disable-suspend-on-collapse;
+ 	qcom,thermal-mitigation = <3000000 2800000 2600000 2400000 2200000 2100000 2000000
+-- 
+2.43.0
+

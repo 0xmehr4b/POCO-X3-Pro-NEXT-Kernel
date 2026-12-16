@@ -1,0 +1,27 @@
+From bece479538a40e3dfe6245641b1c2529506ce378 Mon Sep 17 00:00:00 2001
+From: builder <builder@localhost>
+Date: Fri, 27 Nov 2026 04:05:11 +0000
+Subject: [PATCH 1/6] Revert "power/supply: Increase Threshold temp for Fast
+ Charging"
+
+This reverts commit d8d8132561def4d241441db2203eb7cd6039945b.
+---
+ drivers/power/supply/qcom/step-chg-jeita.h | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/drivers/power/supply/qcom/step-chg-jeita.h b/drivers/power/supply/qcom/step-chg-jeita.h
+index 114080f63b44..69dfb0b9953f 100644
+--- a/drivers/power/supply/qcom/step-chg-jeita.h
++++ b/drivers/power/supply/qcom/step-chg-jeita.h
+@@ -20,7 +20,7 @@
+ 
+ #define BATT_COOL_THRESHOLD		150
+ #define BATT_WARM_THRESHOLD		450
+-#define FFC_CHG_TERM_TEMP_THRESHOLD	400
++#define FFC_CHG_TERM_TEMP_THRESHOLD	350
+ enum hvdcp3_class_type {
+ 	HVDCP3_CLASS_NONE = 0,
+ 	HVDCP3_CLASS_A_18W,
+-- 
+2.43.0
+

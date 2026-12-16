@@ -1,0 +1,6 @@
+id=next_tune
+name=NEXT tune
+version=v1
+versionCode=1
+author=0xmehr4b
+description=Optional companion to the NEXT kernel. After boot: watermark_scale_factor 100 and top-app prefer_idle 1. No frequency, voltage, thermal or charging change. Remove to undo.
