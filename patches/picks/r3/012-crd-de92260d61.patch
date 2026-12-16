@@ -1,0 +1,65 @@
+From de92260d61b64fbc044db3cb6ffafd7c717efd0e Mon Sep 17 00:00:00 2001
+From: Sultan Alsawaf <sultan@kerneltoast.com>
+Date: Sun, 28 Feb 2021 16:41:44 -0800
+Subject: [PATCH] drm/msm/sde: Don't clear dim layers when there aren't any
+ applied
+
+Clearing dim layers indiscriminately for each blend stage on each commit
+wastes a lot of CPU time since the clearing process is heavy on register
+accesses. We can optimize this by only clearing dim layers when they're
+actually set, and only clearing them on a per-stage basis at that. This
+reduces display commit latency considerably.
+
+Signed-off-by: Sultan Alsawaf <sultan@kerneltoast.com>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/gpu/drm/msm/sde/sde_hw_lm.c | 10 ++++++++++
+ drivers/gpu/drm/msm/sde/sde_hw_lm.h |  5 +++++
+ 2 files changed, 15 insertions(+)
+
+diff --git a/drivers/gpu/drm/msm/sde/sde_hw_lm.c b/drivers/gpu/drm/msm/sde/sde_hw_lm.c
+index 9b8d253bd9d78..cff0b0d4b0e5d 100644
+--- a/drivers/gpu/drm/msm/sde/sde_hw_lm.c
++++ b/drivers/gpu/drm/msm/sde/sde_hw_lm.c
+@@ -178,8 +178,16 @@ static void sde_hw_lm_clear_dim_layer(struct sde_hw_mixer *ctx)
+ 	int stage_off, i;
+ 	u32 reset = BIT(16), val;
+ 
++	if (!ctx->dim.enabled)
++		return;
++
++	ctx->dim.enabled = false;
+ 	reset = ~reset;
+ 	for (i = SDE_STAGE_0; i <= sblk->maxblendstages; i++) {
++		if (!ctx->dim.stage[i])
++			continue;
++
++		ctx->dim.stage[i] = false;
+ 		stage_off = _stage_offset(ctx, i);
+ 		if (WARN_ON(stage_off < 0))
+ 			return;
+@@ -210,6 +218,8 @@ static void sde_hw_lm_setup_dim_layer(struct sde_hw_mixer *ctx,
+ 		return;
+ 	}
+ 
++	ctx->dim.enabled = true;
++	ctx->dim.stage[dim_layer->stage] = true;
+ 	alpha = dim_layer->color_fill.color_3 & 0xFF;
+ 	val = ((dim_layer->color_fill.color_1 << 2) & 0xFFF) << 16 |
+ 			((dim_layer->color_fill.color_0 << 2) & 0xFFF);
+diff --git a/drivers/gpu/drm/msm/sde/sde_hw_lm.h b/drivers/gpu/drm/msm/sde/sde_hw_lm.h
+index 8a146bd225a1d..551ff2fc0ec01 100644
+--- a/drivers/gpu/drm/msm/sde/sde_hw_lm.h
++++ b/drivers/gpu/drm/msm/sde/sde_hw_lm.h
+@@ -104,6 +104,11 @@ struct sde_hw_mixer {
+ 
+ 	/* store mixer info specific to display */
+ 	struct sde_hw_mixer_cfg cfg;
++
++	struct {
++		bool enabled;
++		bool stage[SDE_STAGE_MAX];
++	} dim;
+ };
+ 
+ /**

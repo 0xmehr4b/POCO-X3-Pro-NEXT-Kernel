@@ -1,0 +1,69 @@
+From c3d9c9ced09b145af3480ba80e0f94f80d4af7be Mon Sep 17 00:00:00 2001
+From: Park Ju Hyung <qkrwngud825@gmail.com>
+Date: Sun, 7 Apr 2019 01:39:39 +0900
+Subject: [PATCH] drm/msm: Do not notify events during system shutdown
+
+It's been observed that a panic could occur due to a race with
+a MSM_DRM_BLANK_POWERDOWN handler and a driver removal function
+upon shutdown while the screen is on.
+
+Since this shouldn't happen, send DRM events only when the system is running.
+
+This doesn't seem to be easy to detect as the events are sent after the
+userspace drm process terminates, which is before init binary notifies
+the kernel about the shutdown.
+
+Workaround this by detecting shutdown upon sysrq kill-all-tasks(i),
+sent from the init binary.
+
+Signed-off-by: Park Ju Hyung <qkrwngud825@gmail.com>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/gpu/drm/msm/msm_atomic.c | 11 +++++++++++
+ drivers/tty/sysrq.c              |  2 ++
+ 2 files changed, 13 insertions(+)
+
+diff --git a/drivers/gpu/drm/msm/msm_atomic.c b/drivers/gpu/drm/msm/msm_atomic.c
+index 9bbe6cb6c8308..87718f72229ed 100644
+--- a/drivers/gpu/drm/msm/msm_atomic.c
++++ b/drivers/gpu/drm/msm/msm_atomic.c
+@@ -76,13 +76,24 @@ EXPORT_SYMBOL(msm_drm_unregister_client);
+  * @v: notifier data, inculde display id and display blank
+  *     event(unblank or power down).
+  */
++static bool notifier_enabled __read_mostly = true;
+ int msm_drm_notifier_call_chain(unsigned long val, void *v)
+ {
++	if (unlikely(!notifier_enabled))
++		return 0;
++
+ 	return blocking_notifier_call_chain(&msm_drm_notifier_list, val,
+ 					    v);
+ }
+ EXPORT_SYMBOL(msm_drm_notifier_call_chain);
+ 
++void msm_drm_notifier_enable(bool val)
++{
++	notifier_enabled = val;
++	mb();
++}
++EXPORT_SYMBOL(msm_drm_notifier_enable);
++
+ /* block until specified crtcs are no longer pending update, and
+  * atomically mark them as pending update
+  */
+diff --git a/drivers/tty/sysrq.c b/drivers/tty/sysrq.c
+index ba64768f5764b..525d21446a3ab 100644
+--- a/drivers/tty/sysrq.c
++++ b/drivers/tty/sysrq.c
+@@ -402,8 +402,10 @@ static struct sysrq_key_op sysrq_thaw_op = {
+ };
+ #endif
+ 
++extern void msm_drm_notifier_enable(bool val);
+ static void sysrq_handle_kill(int key)
+ {
++	msm_drm_notifier_enable(false);
+ 	send_sig_all(SIGKILL);
+ 	console_loglevel = CONSOLE_LOGLEVEL_DEBUG;
+ }

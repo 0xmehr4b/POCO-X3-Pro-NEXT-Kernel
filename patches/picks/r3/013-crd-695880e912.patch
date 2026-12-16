@@ -1,0 +1,163 @@
+From 695880e912676c9a9d94d17fb3697a0aa044f93d Mon Sep 17 00:00:00 2001
+From: Sultan Alsawaf <sultan@kerneltoast.com>
+Date: Tue, 26 Jan 2021 08:03:12 -0800
+Subject: [PATCH] drm/msm/sde: Skip unneeded register reads when getting write
+ line count
+
+More often than not, get_vsync_info() is used to only get the write line
+count, while the other values it returns are left unused. This is not
+optimal since it is done on every display commit. We can eliminate the
+superfluous register reads by adding a parameter specifying if only the
+write line count is requested.
+
+Signed-off-by: Sultan Alsawaf <sultan@kerneltoast.com>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/gpu/drm/msm/sde/sde_encoder_phys_cmd.c | 12 ++++++------
+ drivers/gpu/drm/msm/sde/sde_hw_intf.c          | 14 ++++++++------
+ drivers/gpu/drm/msm/sde/sde_hw_intf.h          |  2 +-
+ drivers/gpu/drm/msm/sde/sde_hw_pingpong.c      | 14 ++++++++------
+ drivers/gpu/drm/msm/sde/sde_hw_pingpong.h      |  2 +-
+ 5 files changed, 24 insertions(+), 20 deletions(-)
+
+diff --git a/drivers/gpu/drm/msm/sde/sde_encoder_phys_cmd.c b/drivers/gpu/drm/msm/sde/sde_encoder_phys_cmd.c
+index 7c73b894b9842..27360fbf0c745 100644
+--- a/drivers/gpu/drm/msm/sde/sde_encoder_phys_cmd.c
++++ b/drivers/gpu/drm/msm/sde/sde_encoder_phys_cmd.c
+@@ -663,9 +663,9 @@ static int _sde_encoder_phys_cmd_poll_write_pointer_started(
+ 	}
+ 
+ 	if (phys_enc->has_intf_te)
+-		ret = hw_intf->ops.get_vsync_info(hw_intf, &info);
++		ret = hw_intf->ops.get_vsync_info(hw_intf, &info, false);
+ 	else
+-		ret = hw_pp->ops.get_vsync_info(hw_pp, &info);
++		ret = hw_pp->ops.get_vsync_info(hw_pp, &info, false);
+ 
+ 	if (ret)
+ 		return ret;
+@@ -714,13 +714,13 @@ static bool _sde_encoder_phys_cmd_is_ongoing_pptx(
+ 		if (!hw_intf || !hw_intf->ops.get_vsync_info)
+ 			return false;
+ 
+-		hw_intf->ops.get_vsync_info(hw_intf, &info);
++		hw_intf->ops.get_vsync_info(hw_intf, &info, true);
+ 	} else {
+ 		hw_pp = phys_enc->hw_pp;
+ 		if (!hw_pp || !hw_pp->ops.get_vsync_info)
+ 			return false;
+ 
+-		hw_pp->ops.get_vsync_info(hw_pp, &info);
++		hw_pp->ops.get_vsync_info(hw_pp, &info, true);
+ 	}
+ 
+ 	SDE_EVT32(DRMID(phys_enc->parent),
+@@ -1279,14 +1279,14 @@ static int sde_encoder_phys_cmd_get_write_line_count(
+ 		if (!hw_intf->ops.get_vsync_info)
+ 			return -EINVAL;
+ 
+-		if (hw_intf->ops.get_vsync_info(hw_intf, &info))
++		if (hw_intf->ops.get_vsync_info(hw_intf, &info, true))
+ 			return -EINVAL;
+ 	} else {
+ 		hw_pp = phys_enc->hw_pp;
+ 		if (!hw_pp->ops.get_vsync_info)
+ 			return -EINVAL;
+ 
+-		if (hw_pp->ops.get_vsync_info(hw_pp, &info))
++		if (hw_pp->ops.get_vsync_info(hw_pp, &info, true))
+ 			return -EINVAL;
+ 	}
+ 
+diff --git a/drivers/gpu/drm/msm/sde/sde_hw_intf.c b/drivers/gpu/drm/msm/sde/sde_hw_intf.c
+index 21b6711647864..ba7510ab310d4 100644
+--- a/drivers/gpu/drm/msm/sde/sde_hw_intf.c
++++ b/drivers/gpu/drm/msm/sde/sde_hw_intf.c
+@@ -613,7 +613,7 @@ static int sde_hw_intf_connect_external_te(struct sde_hw_intf *intf,
+ }
+ 
+ static int sde_hw_intf_get_vsync_info(struct sde_hw_intf *intf,
+-		struct sde_hw_pp_vsync_info *info)
++		struct sde_hw_pp_vsync_info *info, bool wr_ptr_only)
+ {
+ 	struct sde_hw_blk_reg_map *c = &intf->hw;
+ 	u32 val;
+@@ -623,12 +623,14 @@ static int sde_hw_intf_get_vsync_info(struct sde_hw_intf *intf,
+ 
+ 	c = &intf->hw;
+ 
+-	val = SDE_REG_READ(c, INTF_TEAR_VSYNC_INIT_VAL);
+-	info->rd_ptr_init_val = val & 0xffff;
++	if (!wr_ptr_only) {
++		val = SDE_REG_READ(c, INTF_TEAR_VSYNC_INIT_VAL);
++		info->rd_ptr_init_val = val & 0xffff;
+ 
+-	val = SDE_REG_READ(c, INTF_TEAR_INT_COUNT_VAL);
+-	info->rd_ptr_frame_count = (val & 0xffff0000) >> 16;
+-	info->rd_ptr_line_count = val & 0xffff;
++		val = SDE_REG_READ(c, INTF_TEAR_INT_COUNT_VAL);
++		info->rd_ptr_frame_count = (val & 0xffff0000) >> 16;
++		info->rd_ptr_line_count = val & 0xffff;
++	}
+ 
+ 	val = SDE_REG_READ(c, INTF_TEAR_LINE_COUNT);
+ 	info->wr_ptr_line_count = val & 0xffff;
+diff --git a/drivers/gpu/drm/msm/sde/sde_hw_intf.h b/drivers/gpu/drm/msm/sde/sde_hw_intf.h
+index 413aac2796196..ec38000c19702 100644
+--- a/drivers/gpu/drm/msm/sde/sde_hw_intf.h
++++ b/drivers/gpu/drm/msm/sde/sde_hw_intf.h
+@@ -141,7 +141,7 @@ struct sde_hw_intf_ops {
+ 	 * line_count
+ 	 */
+ 	int (*get_vsync_info)(struct sde_hw_intf *intf,
+-			struct sde_hw_pp_vsync_info  *info);
++			struct sde_hw_pp_vsync_info  *info, bool wr_ptr_only);
+ 
+ 	/**
+ 	 * configure and enable the autorefresh config
+diff --git a/drivers/gpu/drm/msm/sde/sde_hw_pingpong.c b/drivers/gpu/drm/msm/sde/sde_hw_pingpong.c
+index 64c1a90f59525..e03eb3d8391fa 100644
+--- a/drivers/gpu/drm/msm/sde/sde_hw_pingpong.c
++++ b/drivers/gpu/drm/msm/sde/sde_hw_pingpong.c
+@@ -404,7 +404,7 @@ static int sde_hw_pp_connect_external_te(struct sde_hw_pingpong *pp,
+ }
+ 
+ static int sde_hw_pp_get_vsync_info(struct sde_hw_pingpong *pp,
+-		struct sde_hw_pp_vsync_info *info)
++		struct sde_hw_pp_vsync_info *info, bool wr_ptr_only)
+ {
+ 	struct sde_hw_blk_reg_map *c;
+ 	u32 val;
+@@ -413,12 +413,14 @@ static int sde_hw_pp_get_vsync_info(struct sde_hw_pingpong *pp,
+ 		return -EINVAL;
+ 	c = &pp->hw;
+ 
+-	val = SDE_REG_READ(c, PP_VSYNC_INIT_VAL);
+-	info->rd_ptr_init_val = val & 0xffff;
++	if (!wr_ptr_only) {
++		val = SDE_REG_READ(c, PP_VSYNC_INIT_VAL);
++		info->rd_ptr_init_val = val & 0xffff;
+ 
+-	val = SDE_REG_READ(c, PP_INT_COUNT_VAL);
+-	info->rd_ptr_frame_count = (val & 0xffff0000) >> 16;
+-	info->rd_ptr_line_count = val & 0xffff;
++		val = SDE_REG_READ(c, PP_INT_COUNT_VAL);
++		info->rd_ptr_frame_count = (val & 0xffff0000) >> 16;
++		info->rd_ptr_line_count = val & 0xffff;
++	}
+ 
+ 	val = SDE_REG_READ(c, PP_LINE_COUNT);
+ 	info->wr_ptr_line_count = val & 0xffff;
+diff --git a/drivers/gpu/drm/msm/sde/sde_hw_pingpong.h b/drivers/gpu/drm/msm/sde/sde_hw_pingpong.h
+index 9cc755237c687..e83c26bf0eb0a 100644
+--- a/drivers/gpu/drm/msm/sde/sde_hw_pingpong.h
++++ b/drivers/gpu/drm/msm/sde/sde_hw_pingpong.h
+@@ -72,7 +72,7 @@ struct sde_hw_pingpong_ops {
+ 	 * line_count
+ 	 */
+ 	int (*get_vsync_info)(struct sde_hw_pingpong *pp,
+-			struct sde_hw_pp_vsync_info  *info);
++			struct sde_hw_pp_vsync_info  *info, bool wr_ptr_only);
+ 
+ 	/**
+ 	 * configure and enable the autorefresh config

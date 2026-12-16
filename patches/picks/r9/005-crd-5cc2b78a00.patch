@@ -1,0 +1,27 @@
+From 5cc2b78a003f5d4a639ea0db06c416298a943162 Mon Sep 17 00:00:00 2001
+From: armdebug <armdebug@protonmail.com>
+Date: Sat, 28 Jun 2025 08:19:28 -0400
+Subject: [PATCH] techpack: audio: sm8150: Use nabu MBHC button thresholds on
+ vayu
+
+Taken from the LineageOS fixup to the Xiaomi audio import.
+
+Change-Id: I023b0ee9ead67fb334b29ef463c52376fb260d51
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ techpack/audio/asoc/sm8150.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/techpack/audio/asoc/sm8150.c b/techpack/audio/asoc/sm8150.c
+index b53e1e9da694b..16840ca20c102 100644
+--- a/techpack/audio/asoc/sm8150.c
++++ b/techpack/audio/asoc/sm8150.c
+@@ -4609,7 +4609,7 @@ static void *def_wcd_mbhc_cal(void)
+ 	btn_high = ((void *)&btn_cfg->_v_btn_low) +
+ 		(sizeof(btn_cfg->_v_btn_low[0]) * btn_cfg->num_btn);
+ 
+-#ifdef CONFIG_MACH_XIAOMI_NABU
++#if defined(CONFIG_MACH_XIAOMI_VAYU) || defined(CONFIG_MACH_XIAOMI_NABU)
+ 	btn_high[0] = 75;
+ 	btn_high[1] = 225;
+ 	btn_high[2] = 450;

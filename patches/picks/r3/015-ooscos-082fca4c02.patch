@@ -1,0 +1,102 @@
+From 082fca4c02824f682f7eed799da51fe32235d470 Mon Sep 17 00:00:00 2001
+From: Sultan Alsawaf <sultan@kerneltoast.com>
+Date: Mon, 28 Dec 2020 01:53:11 -0800
+Subject: [PATCH] adreno_tz: Fix GPU target frequency calculation for high
+ refresh rates
+
+It seems that the black-box GPU frequency selection algorithm is unaware
+of high refresh rates, and assumes a refresh rate of 60 Hz for its
+target frequencies. This results in frequencies that are too low being
+selected when a higher refresh rate, such as 90 Hz, is used.
+
+To remedy this, multiply the GPU's busy time by a ratio of the current
+refresh rate to 60 Hz. This makes msm-adreno-tz select the right
+frequencies needed to avoid stuttering.
+
+[ghostrider-reborn]
+- Actually make it work with real-time dynamic refresh rate
+
+Change-Id: I57f4a58450adcc0be017f5cec326e75a650e848a
+Signed-off-by: Sultan Alsawaf <sultan@kerneltoast.com>
+Signed-off-by: Adithya R <gh0strider.2k18.reborn@gmail.com>
+---
+ drivers/devfreq/governor_msm_adreno_tz.c      | 7 ++++++-
+ drivers/gpu/drm/msm/dsi-staging/dsi_display.c | 9 ++++++++-
+ include/drm/drm_refresh_rate.h                | 6 ++++++
+ 3 files changed, 20 insertions(+), 2 deletions(-)
+ create mode 100644 include/drm/drm_refresh_rate.h
+
+diff --git a/drivers/devfreq/governor_msm_adreno_tz.c b/drivers/devfreq/governor_msm_adreno_tz.c
+index 551823bf5d12..7af5670f4b42 100644
+--- a/drivers/devfreq/governor_msm_adreno_tz.c
++++ b/drivers/devfreq/governor_msm_adreno_tz.c
+@@ -21,6 +21,7 @@
+ #include <linux/mm.h>
+ #include <linux/msm_adreno_devfreq.h>
+ #include <asm/cacheflush.h>
++#include <drm/drm_refresh_rate.h>
+ #include <soc/qcom/scm.h>
+ #include "governor.h"
+ 
+@@ -386,10 +387,14 @@ static int tz_get_target_freq(struct devfreq *devfreq, unsigned long *freq)
+ 			priv->bin.busy_time > CEILING) {
+ 		val = -1 * level;
+ 	} else {
++		unsigned int refresh_rate = dsi_panel_get_refresh_rate();
+ 
+ 		scm_data[0] = level;
+ 		scm_data[1] = priv->bin.total_time;
+-		scm_data[2] = priv->bin.busy_time;
++		if (refresh_rate > 60)
++			scm_data[2] = priv->bin.busy_time * refresh_rate / 60;
++		else
++			scm_data[2] = priv->bin.busy_time;
+ 		scm_data[3] = context_count;
+ 		__secure_tz_update_entry3(scm_data, sizeof(scm_data),
+ 					&val, sizeof(val), priv);
+diff --git a/drivers/gpu/drm/msm/dsi-staging/dsi_display.c b/drivers/gpu/drm/msm/dsi-staging/dsi_display.c
+index b26c08a42bc8..b7fd44830ba4 100644
+--- a/drivers/gpu/drm/msm/dsi-staging/dsi_display.c
++++ b/drivers/gpu/drm/msm/dsi-staging/dsi_display.c
+@@ -62,6 +62,7 @@ static const struct of_device_id dsi_display_dt_match[] = {
+ };
+ 
+ struct dsi_display *primary_display;
++static unsigned int cur_refresh_rate = 60;
+ 
+ static void dsi_display_mask_ctrl_error_interrupts(struct dsi_display *display,
+ 			u32 mask, bool enable)
+@@ -6705,6 +6706,9 @@ int dsi_display_validate_mode_change(struct dsi_display *display,
+ 		/* dfps and dynamic clock with const fps use case */
+ 		if (dsi_display_mode_switch_dfps(cur_mode, adj_mode)) {
+ 			dsi_panel_get_dfps_caps(display->panel, &dfps_caps);
++			if (cur_mode->timing.refresh_rate != adj_mode->timing.refresh_rate) {
++				WRITE_ONCE(cur_refresh_rate, adj_mode->timing.refresh_rate);
++			}
+ 			if (dfps_caps.dfps_support ||
+ 			    dyn_clk_caps->maintain_const_fps) {
+ 				pr_debug("mode switch is variable refresh\n");
+@@ -7628,7 +7632,10 @@ int dsi_display_pre_commit(void *display,
+ 
+ 	return rc;
+ }
+-
++unsigned int dsi_panel_get_refresh_rate(void)
++{
++	return READ_ONCE(cur_refresh_rate);
++}
+ int dsi_display_enable(struct dsi_display *display)
+ {
+ 	int rc = 0;
+diff --git a/include/drm/drm_refresh_rate.h b/include/drm/drm_refresh_rate.h
+new file mode 100644
+index 000000000000..b0c6cfe634e2
+--- /dev/null
++++ b/include/drm/drm_refresh_rate.h
+@@ -0,0 +1,6 @@
++// SPDX-License-Identifier: GPL-2.0
++/*
++ * Copyright (C) 2020 Sultan Alsawaf <sultan@kerneltoast.com>.
++ */
++
++unsigned int dsi_panel_get_refresh_rate(void);

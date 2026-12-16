@@ -1,0 +1,6 @@
+crd 2c697a154312594518da23cfa20f657ec8b62b82 T thermal: limits-dcvs: Switch to non deferrable work
+crd 2a7de5d18dce32e03d049e167917b66177d61f1f T power: reset: Force a warm reboot when in panic
+crd a4dbc5665ac47c0cf352c626929fd3a8ba5dff08 T msm: kgsl: increase HFI timeout
+crd 3c88b20c4546984cb3c03aa9af26cdc4016112ff T msm: camera: cam_fd: Mark device as ready to process on hw
+crd 5cc2b78a003f5d4a639ea0db06c416298a943162 T techpack: audio: sm8150: Use nabu MBHC button thresholds on
+crd 36667d3da5c3ac5a9b0e1e6be7f3869805fb348e T arm64: Makefile: tune codegen for Cortex-A76 on clang builds

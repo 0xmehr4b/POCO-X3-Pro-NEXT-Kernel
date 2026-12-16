@@ -1,0 +1,30 @@
+From cda1cf76766d7859da93fa3391ca5393d2608540 Mon Sep 17 00:00:00 2001
+From: Sultan Alsawaf <sultan@kerneltoast.com>
+Date: Fri, 19 Feb 2021 22:52:29 -0800
+Subject: [PATCH] drm/msm/sde: Don't read and clear VBIF errors upon commit
+
+Reading and clearing any errors from the VBIF error registers takes a
+significant amount of time during kickoff, and is only used to produce
+debug logs when errors are detected. Since we're not debugging hardware
+issues in MDSS, remove the VBIF error clearing entirely to reduce
+display rendering latency.
+
+Signed-off-by: Sultan Alsawaf <sultan@kerneltoast.com>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/gpu/drm/msm/sde/sde_crtc.c | 2 --
+ 1 file changed, 2 deletions(-)
+
+diff --git a/drivers/gpu/drm/msm/sde/sde_crtc.c b/drivers/gpu/drm/msm/sde/sde_crtc.c
+index 3874fd5a3d76c..d636a7e2f1c9e 100644
+--- a/drivers/gpu/drm/msm/sde/sde_crtc.c
++++ b/drivers/gpu/drm/msm/sde/sde_crtc.c
+@@ -4442,8 +4442,6 @@ void sde_crtc_commit_kickoff(struct drm_crtc *crtc,
+ 		if (_sde_crtc_commit_kickoff_rot(crtc, cstate))
+ 			is_error = true;
+ 
+-	sde_vbif_clear_errors(sde_kms);
+-
+ 	if (is_error) {
+ 		_sde_crtc_remove_pipe_flush(crtc);
+ 		_sde_crtc_blend_setup(crtc, old_state, false);

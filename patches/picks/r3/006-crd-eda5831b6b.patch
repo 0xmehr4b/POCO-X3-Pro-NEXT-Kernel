@@ -1,0 +1,177 @@
+From eda5831b6be303f75fe2b917c7186b77cda59ff0 Mon Sep 17 00:00:00 2001
+From: Sultan Alsawaf <sultan@kerneltoast.com>
+Date: Sun, 21 Nov 2021 00:37:45 +0530
+Subject: [PATCH] drm/msm/sde: Consolidate IRQ status reads into IRQ dispatcher
+
+The IRQ status reads are decoupled from the IRQ dispatcher, even though
+the dispatcher is the only one using the IRQ statuses. This results in a
+lot of redundant work being done as the IRQ status reader also reads the
+IRQ-enable register and clears the IRQ mask, both of which are already
+handled by the IRQ dispatcher. We can cut out the redundant work done in
+the hardware IRQ handler by consolidating the IRQ status reads into the
+IRQ dispatcher.
+
+Signed-off-by: Sultan Alsawaf <sultan@kerneltoast.com>
+---
+ drivers/gpu/drm/msm/sde/sde_core_irq.c      |  9 ----
+ drivers/gpu/drm/msm/sde/sde_hw_interrupts.c | 49 ++-------------------
+ drivers/gpu/drm/msm/sde/sde_hw_interrupts.h | 10 -----
+ 3 files changed, 3 insertions(+), 65 deletions(-)
+
+diff --git a/drivers/gpu/drm/msm/sde/sde_core_irq.c b/drivers/gpu/drm/msm/sde/sde_core_irq.c
+index b082778a4590a..c250fbb6d402a 100644
+--- a/drivers/gpu/drm/msm/sde/sde_core_irq.c
++++ b/drivers/gpu/drm/msm/sde/sde_core_irq.c
+@@ -661,15 +661,6 @@ int sde_core_irq_domain_fini(struct sde_kms *sde_kms)
+ 
+ irqreturn_t sde_core_irq(struct sde_kms *sde_kms)
+ {
+-	/*
+-	 * Read interrupt status from all sources. Interrupt status are
+-	 * stored within hw_intr.
+-	 * Function will also clear the interrupt status after reading.
+-	 * Individual interrupt status bit will only get stored if it
+-	 * is enabled.
+-	 */
+-	sde_kms->hw_intr->ops.get_interrupt_statuses(sde_kms->hw_intr);
+-
+ 	/*
+ 	 * Dispatch to HW driver to handle interrupt lookup that is being
+ 	 * fired. When matching interrupt is located, HW driver will call to
+diff --git a/drivers/gpu/drm/msm/sde/sde_hw_interrupts.c b/drivers/gpu/drm/msm/sde/sde_hw_interrupts.c
+index 0fc778e35f882..494e92be163fd 100644
+--- a/drivers/gpu/drm/msm/sde/sde_hw_interrupts.c
++++ b/drivers/gpu/drm/msm/sde/sde_hw_interrupts.c
+@@ -886,8 +886,6 @@ static void sde_hw_intr_dispatch_irq(struct sde_hw_intr *intr,
+ 	 */
+ 	spin_lock_irqsave(&intr->irq_lock, irq_flags);
+ 	for (reg_idx = 0; reg_idx < intr->sde_irq_size; reg_idx++) {
+-		irq_status = intr->save_irq_status[reg_idx];
+-
+ 		/* get the global offset in 'sde_irq_map' */
+ 		sde_irq_idx = intr->sde_irq_tbl[reg_idx].sde_irq_idx;
+ 		if (sde_irq_idx < 0)
+@@ -904,6 +902,9 @@ static void sde_hw_intr_dispatch_irq(struct sde_hw_intr *intr,
+ 				end_idx > ARRAY_SIZE(sde_irq_map))
+ 			continue;
+ 
++		irq_status = SDE_REG_READ(&intr->hw,
++				intr->sde_irq_tbl[reg_idx].status_off);
++
+ 		/*
+ 		 * Search through matching intr status from irq map.
+ 		 * start_idx and end_idx defined the search range in
+@@ -1115,40 +1116,6 @@ static int sde_hw_intr_get_interrupt_sources(struct sde_hw_intr *intr,
+ 	return 0;
+ }
+ 
+-static void sde_hw_intr_get_interrupt_statuses(struct sde_hw_intr *intr)
+-{
+-	int i;
+-	u32 enable_mask;
+-	unsigned long irq_flags;
+-
+-	if (!intr)
+-		return;
+-
+-	spin_lock_irqsave(&intr->irq_lock, irq_flags);
+-	for (i = 0; i < intr->sde_irq_size; i++) {
+-		/* Read interrupt status */
+-		intr->save_irq_status[i] = SDE_REG_READ(&intr->hw,
+-				intr->sde_irq_tbl[i].status_off);
+-
+-		/* Read enable mask */
+-		enable_mask = SDE_REG_READ(&intr->hw,
+-				intr->sde_irq_tbl[i].en_off);
+-
+-		/* and clear the interrupt */
+-		if (intr->save_irq_status[i])
+-			SDE_REG_WRITE(&intr->hw, intr->sde_irq_tbl[i].clr_off,
+-					intr->save_irq_status[i]);
+-
+-		/* Finally update IRQ status based on enable mask */
+-		intr->save_irq_status[i] &= enable_mask;
+-	}
+-
+-	/* ensure register writes go through */
+-	wmb();
+-
+-	spin_unlock_irqrestore(&intr->irq_lock, irq_flags);
+-}
+-
+ static void sde_hw_intr_clear_intr_status_force_mask(struct sde_hw_intr *intr,
+ 						 int irq_idx, u32 irq_mask)
+ {
+@@ -1321,7 +1288,6 @@ static void __setup_intr_ops(struct sde_hw_intr_ops *ops)
+ 	ops->disable_all_irqs = sde_hw_intr_disable_irqs;
+ 	ops->get_valid_interrupts = sde_hw_intr_get_valid_interrupts;
+ 	ops->get_interrupt_sources = sde_hw_intr_get_interrupt_sources;
+-	ops->get_interrupt_statuses = sde_hw_intr_get_interrupt_statuses;
+ 	ops->clear_interrupt_status = sde_hw_intr_clear_interrupt_status;
+ 	ops->clear_intr_status_nolock = sde_hw_intr_clear_intr_status_nolock;
+ 	ops->clear_intr_status_force_mask =
+@@ -1469,7 +1435,6 @@ void sde_hw_intr_destroy(struct sde_hw_intr *intr)
+ 	if (intr) {
+ 		kfree(intr->sde_irq_tbl);
+ 		kfree(intr->cache_irq_mask);
+-		kfree(intr->save_irq_status);
+ 		kfree(intr);
+ 	}
+ }
+@@ -1578,13 +1543,6 @@ struct sde_hw_intr *sde_hw_intr_init(void __iomem *addr,
+ 		goto exit;
+ 	}
+ 
+-	intr->save_irq_status = kcalloc(intr->sde_irq_size, sizeof(u32),
+-			GFP_KERNEL);
+-	if (intr->save_irq_status == NULL) {
+-		ret = -ENOMEM;
+-		goto exit;
+-	}
+-
+ 	spin_lock_init(&intr->irq_lock);
+ 
+ 	return intr;
+@@ -1592,7 +1550,6 @@ struct sde_hw_intr *sde_hw_intr_init(void __iomem *addr,
+ exit:
+ 	kfree(intr->sde_irq_tbl);
+ 	kfree(intr->cache_irq_mask);
+-	kfree(intr->save_irq_status);
+ 	kfree(intr);
+ 	return ERR_PTR(ret);
+ }
+diff --git a/drivers/gpu/drm/msm/sde/sde_hw_interrupts.h b/drivers/gpu/drm/msm/sde/sde_hw_interrupts.h
+index 1d5a8427d0aac..e2de0e33bd594 100644
+--- a/drivers/gpu/drm/msm/sde/sde_hw_interrupts.h
++++ b/drivers/gpu/drm/msm/sde/sde_hw_interrupts.h
+@@ -188,14 +188,6 @@ struct sde_hw_intr_ops {
+ 			void (*cbfunc)(void *arg, int irq_idx),
+ 			void *arg);
+ 
+-	/**
+-	 * get_interrupt_statuses - Gets and store value from all interrupt
+-	 *                          status registers that are currently fired.
+-	 * @intr:	HW interrupt handle
+-	 */
+-	void (*get_interrupt_statuses)(
+-			struct sde_hw_intr *intr);
+-
+ 	/**
+ 	 * clear_interrupt_status - Clears HW interrupt status based on given
+ 	 *                          lookup IRQ index.
+@@ -292,7 +284,6 @@ struct sde_hw_intr_ops {
+  * @hw:               virtual address mapping
+  * @ops:              function pointer mapping for IRQ handling
+  * @cache_irq_mask:   array of IRQ enable masks reg storage created during init
+- * @save_irq_status:  array of IRQ status reg storage created during init
+  * @irq_idx_tbl_size: total number of irq_idx mapped in the hw_interrupts
+  * @irq_lock:         spinlock for accessing IRQ resources
+  * @sde_irq_size:   total number of elements of the sde_irq_tbl
+@@ -303,7 +294,6 @@ struct sde_hw_intr {
+ 	struct sde_hw_blk_reg_map hw;
+ 	struct sde_hw_intr_ops ops;
+ 	u32 *cache_irq_mask;
+-	u32 *save_irq_status;
+ 	u32 irq_idx_tbl_size;
+ 	u32 sde_irq_size;
+ 	struct sde_intr_reg *sde_irq_tbl;

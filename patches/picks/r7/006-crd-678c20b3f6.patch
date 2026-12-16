@@ -1,0 +1,31 @@
+From 678c20b3f6d39f977a3e13ee259e56b1cf0732c2 Mon Sep 17 00:00:00 2001
+From: Arian <arian.kulmer@web.de>
+Date: Fri, 23 Jul 2021 19:38:25 +0200
+Subject: [PATCH] msm: camera: cam_req_mgr: Correct unmapping iova
+
+// MI change i>0 to i>=0
+// when i = 1 mean mmu_hdls[0] has map, and it need unmap
+
+Change-Id: I5af78dff0dc3f4031003ef77bd46210d6c83f2a7
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/media/platform/msm/camera/cam_req_mgr/cam_mem_mgr.c | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/media/platform/msm/camera/cam_req_mgr/cam_mem_mgr.c b/drivers/media/platform/msm/camera/cam_req_mgr/cam_mem_mgr.c
+index bc3c330c110f0..e00a24821c00f 100644
+--- a/drivers/media/platform/msm/camera/cam_req_mgr/cam_mem_mgr.c
++++ b/drivers/media/platform/msm/camera/cam_req_mgr/cam_mem_mgr.c
+@@ -633,10 +633,10 @@ static int cam_mem_util_map_hw_va(uint32_t flags,
+ 	return rc;
+ multi_map_fail:
+ 	if (flags & CAM_MEM_FLAG_PROTECTED_MODE)
+-		for (--i; i > 0; i--)
++		for (--i; i >= 0; i--)
+ 			cam_smmu_unmap_stage2_iova(mmu_hdls[i], fd);
+ 	else
+-		for (--i; i > 0; i--)
++		for (--i; i >= 0; i--)
+ 			cam_smmu_unmap_user_iova(mmu_hdls[i],
+ 				fd,
+ 				CAM_SMMU_REGION_IO);

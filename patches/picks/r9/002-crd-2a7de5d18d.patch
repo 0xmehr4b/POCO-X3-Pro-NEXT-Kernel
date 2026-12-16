@@ -1,0 +1,25 @@
+From 2a7de5d18dce32e03d049e167917b66177d61f1f Mon Sep 17 00:00:00 2001
+From: Michael Bestas <mkbestas@lineageos.org>
+Date: Fri, 30 May 2025 17:28:51 +0300
+Subject: [PATCH] power: reset: Force a warm reboot when in panic
+
+Change-Id: I68697d292aaa770a7eb1424a1e423f339628acf7
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/power/reset/msm-poweroff.c | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/drivers/power/reset/msm-poweroff.c b/drivers/power/reset/msm-poweroff.c
+index 8819e0bb15d97..1f95ec2d8f3ec 100644
+--- a/drivers/power/reset/msm-poweroff.c
++++ b/drivers/power/reset/msm-poweroff.c
+@@ -313,6 +313,9 @@ static void msm_restart_prepare(const char *cmd)
+ 	if (force_warm_reboot)
+ 		pr_info("Forcing a warm reset of the system\n");
+ 
++	if (in_panic)
++		need_warm_reset = true;
++
+ 	/* Hard reset the PMIC unless memory contents must be maintained. */
+ 	if (force_warm_reboot || need_warm_reset)
+ 		qpnp_pon_system_pwr_off(PON_POWER_OFF_WARM_RESET);

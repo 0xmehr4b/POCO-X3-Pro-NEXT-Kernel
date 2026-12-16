@@ -1,0 +1,33 @@
+From 5d2b029d06fa4dd3d6a617c3dd200e64f86c6317 Mon Sep 17 00:00:00 2001
+From: Michael Ellerman <mpe@ellerman.id.au>
+Date: Fri, 13 Apr 2018 23:54:52 +1000
+Subject: [PATCH] mm/pkeys: Add an empty arch_pkeys_enabled()
+
+Add an empty arch_pkeys_enabled() in linux/pkeys.h for the
+CONFIG_ARCH_HAS_PKEYS=n case.
+
+Split out of a patch by Ram Pai <linuxram@us.ibm.com>.
+
+Signed-off-by: Michael Ellerman <mpe@ellerman.id.au>
+Reviewed-by: Dave Hansen <dave.hansen@intel.com>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ include/linux/pkeys.h | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/include/linux/pkeys.h b/include/linux/pkeys.h
+index c4060af288b8..0b826161dcfd 100644
+--- a/include/linux/pkeys.h
++++ b/include/linux/pkeys.h
+@@ -40,6 +40,11 @@ static inline int arch_set_user_pkey_access(struct task_struct *tsk, int pkey,
+ 	return 0;
+ }
+ 
++static inline bool arch_pkeys_enabled(void)
++{
++	return false;
++}
++
+ static inline void copy_init_pkru_to_fpregs(void)
+ {
+ }

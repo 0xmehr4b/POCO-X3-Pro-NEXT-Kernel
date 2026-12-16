@@ -1,0 +1,42 @@
+From 2c697a154312594518da23cfa20f657ec8b62b82 Mon Sep 17 00:00:00 2001
+From: Abhijeet Dharmapurikar <adharmap@codeaurora.org>
+Date: Wed, 3 Nov 2021 22:05:10 -0700
+Subject: [PATCH] thermal: limits-dcvs: Switch to non deferrable work
+
+Currently, when lmh interrupt fires we notify the scheduler about
+thermal pressure. The scheduler reduces the capacity of the cpu(s)
+for which the interrupt fired, while we requeue our deferrable work.
+
+This leads to an interesting deadlock, since the cpu is running with
+reduced capacity, the scheduler does not put any task on it,
+extending the idle time and causing it to remain at reduced capacity -
+leading to severe underutilization of the cpu(s).
+
+Switch to using delayed work instead of deferrable work. This will cause
+us to exit idle until the thermal condition is recovered.
+
+[dereference23: Backport to msm-4.14]
+
+Change-Id: I4c27c9a952ed556336297eb25e815c848b8266eb
+Signed-off-by: Abhijeet Dharmapurikar <adharmap@codeaurora.org>
+Signed-off-by: Alexander Winkowski <dereference23@outlook.com>
+Signed-off-by: Richard Raya <rdxzv.dev@gmail.com>
+Signed-off-by: Yahya Wessam <yahyawessam2002@gmail.com>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/thermal/qcom/msm_lmh_dcvs.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/drivers/thermal/qcom/msm_lmh_dcvs.c b/drivers/thermal/qcom/msm_lmh_dcvs.c
+index 2c54c515811bf..de64bcd78fb51 100644
+--- a/drivers/thermal/qcom/msm_lmh_dcvs.c
++++ b/drivers/thermal/qcom/msm_lmh_dcvs.c
+@@ -731,7 +731,7 @@ static int limits_dcvs_probe(struct platform_device *pdev)
+ 
+ 	mutex_init(&hw->access_lock);
+ 	INIT_WORK(&hw->cdev_register_work, register_cooling_device);
+-	INIT_DEFERRABLE_WORK(&hw->freq_poll_work, limits_dcvs_poll);
++	INIT_DELAYED_WORK(&hw->freq_poll_work, limits_dcvs_poll);
+ 	hw->osm_hw_reg = devm_ioremap(&pdev->dev, request_reg, 0x4);
+ 	if (!hw->osm_hw_reg) {
+ 		pr_err("register remap failed\n");

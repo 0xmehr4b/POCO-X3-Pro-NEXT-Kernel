@@ -1,0 +1,15 @@
+crd e73b7a52c2abe5658e28b223394811ccf9818311 T drm/msm/sde: Remove register write debug logging.
+crd fbd7d38578029082127afe752c4a4195d9dd109f T drm/msm/sde: Compile out sde debug if DEBUG_FS disabled
+crd dced0fddbba5d8c691788612819400baf6a092c3 T drm/msm/sde: Stub out debug log macros and compile them out
+crd 09969615a291eb945f6a86f0d3fcdc2fb8b701e7 T drm/msm/sde: Don't allocate memory dynamically for plane states
+crd bb7a66d436886ad1204cefbbaa1357bb9a4e2ac4 T drm/msm/sde: Don't allocate memory dynamically for CRTC atomic check
+crd eda5831b6be303f75fe2b917c7186b77cda59ff0 T drm/msm/sde: Consolidate IRQ status reads into IRQ dispatcher
+crd 6ea756ffa926a005437b31339c0398bee9c60b8e T drm/msm/sde: Remove redundant write memory barriers from IRQ routines
+crd 3a50568ccc7148a5f80361e0233eb8fb5daf0fa6 T drm/msm: Offload commit cleanup onto an unbound worker
+crd 80628a7af241a6256d0731baa49fede8966edda3 T msm: kgsl: Remove unneeded time profiling from ringbuffer submission
+crd 09edc8f03d2fab0114d55345d153c22efd560d61 T msm: kgsl: Avoid busy waiting for fenced GMU writes
+crd c3416c7d68d457760fdbe6638a5fa4ae71475f52 T msm: kgsl: Use lock-less list for page pools
+crd de92260d61b64fbc044db3cb6ffafd7c717efd0e T drm/msm/sde: Don't clear dim layers when there aren't any applied
+crd 695880e912676c9a9d94d17fb3697a0aa044f93d T drm/msm/sde: Skip unneeded register reads when getting write line count
+crd cda1cf76766d7859da93fa3391ca5393d2608540 T drm/msm/sde: Don't read and clear VBIF errors upon commit
+ooscos 082fca4c02824f682f7eed799da51fe32235d470 T adreno_tz: Fix GPU target frequency calculation for high refresh rates

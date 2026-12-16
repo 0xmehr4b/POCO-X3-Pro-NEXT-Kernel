@@ -1,0 +1,7 @@
+los 4a6b6ab5a1e403c66326d8591d9f8f357c8a1eb7 T sched/tune: Increase the cgroup limit to 8
+crd 497d8ba8a665d6550ee18acd1ffcfc828010e077 T sched: reduce softirq conflicts with RT
+crd 9e64a4bc7b926eee49184f55ac76d30c5dff2982 T cpufreq: schedutil: clear cached_raw_freq when invalidated
+crd e0b4f78b5730b98fcd7ef3eb0148c33ea12651ac T mm: readahead: Add NULL check in read_pages()
+crd 45f5cb36d39da2de556a4bb334f8bb19bf1eb3ec T mm: filemap: Fix calls to readmap() without NULL checks
+crd 678c20b3f6d39f977a3e13ee259e56b1cf0732c2 T msm: camera: cam_req_mgr: Correct unmapping iova
+crd c3d9c9ced09b145af3480ba80e0f94f80d4af7be T drm/msm: Do not notify events during system shutdown

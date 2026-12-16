@@ -1,0 +1,198 @@
+From fbd7d38578029082127afe752c4a4195d9dd109f Mon Sep 17 00:00:00 2001
+From: Sultan Alsawaf <sultan@kerneltoast.com>
+Date: Fri, 25 Dec 2020 20:53:53 -0800
+Subject: [PATCH] drm/msm/sde: Compile out sde debug if DEBUG_FS disabled
+
+Signed-off-by: Sultan Alsawaf <sultan@kerneltoast.com>
+[@neobuddy89: Add missing inline functions if DEBUG_FS disabled.]
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/gpu/drm/msm/Makefile               |   7 +-
+ drivers/gpu/drm/msm/dsi-staging/dsi_ctrl.c |   3 +-
+ drivers/gpu/drm/msm/sde_dbg.h              | 108 +++++++++++++++++++++
+ drivers/gpu/drm/msm/sde_rsc.c              |   2 +-
+ 4 files changed, 115 insertions(+), 5 deletions(-)
+
+diff --git a/drivers/gpu/drm/msm/Makefile b/drivers/gpu/drm/msm/Makefile
+index e260212099a89..4a8fed17eba62 100644
+--- a/drivers/gpu/drm/msm/Makefile
++++ b/drivers/gpu/drm/msm/Makefile
+@@ -53,9 +53,10 @@ msm_drm-y := \
+ 	sde/sde_hw_ad4.o \
+ 	sde_edid_parser.o \
+ 	sde_hdcp_1x.o \
+-	sde_hdcp_2x.o \
+-	sde_dbg.o \
+-	sde_dbg_evtlog.o \
++	sde_hdcp_2x.o
++
++ msm_drm-$(CONFIG_DEBUG_FS) += sde_dbg.o \
++	sde_dbg_evtlog.o
+ 
+ msm_drm-$(CONFIG_DRM_MSM_HDMI) += hdmi/hdmi.o \
+ 	hdmi/hdmi_audio.o \
+diff --git a/drivers/gpu/drm/msm/dsi-staging/dsi_ctrl.c b/drivers/gpu/drm/msm/dsi-staging/dsi_ctrl.c
+index 2380c57b06bdf..1187e76fbbc38 100644
+--- a/drivers/gpu/drm/msm/dsi-staging/dsi_ctrl.c
++++ b/drivers/gpu/drm/msm/dsi-staging/dsi_ctrl.c
+@@ -1927,7 +1927,7 @@ static struct platform_driver dsi_ctrl_driver = {
+ 	},
+ };
+ 
+-
++#if defined(CONFIG_DEBUG_FS)
+ void dsi_ctrl_debug_dump(u32 *entries, u32 size)
+ {
+ 	struct list_head *pos, *tmp;
+@@ -1947,6 +1947,7 @@ void dsi_ctrl_debug_dump(u32 *entries, u32 size)
+ 	}
+ 	mutex_unlock(&dsi_ctrl_list_lock);
+ }
++#endif
+ 
+ /**
+  * dsi_ctrl_get() - get a dsi_ctrl handle from an of_node
+diff --git a/drivers/gpu/drm/msm/sde_dbg.h b/drivers/gpu/drm/msm/sde_dbg.h
+index d0813b61e846e..8c19f24fefc2b 100644
+--- a/drivers/gpu/drm/msm/sde_dbg.h
++++ b/drivers/gpu/drm/msm/sde_dbg.h
+@@ -175,6 +175,7 @@ extern struct sde_dbg_evtlog *sde_dbg_base_evtlog;
+ #define SDE_DBG_CTRL(...) sde_dbg_ctrl(__func__, ##__VA_ARGS__, \
+ 		SDE_DBG_DUMP_DATA_LIMITER)
+ 
++#if defined(CONFIG_DEBUG_FS)
+ /**
+  * sde_evtlog_init - allocate a new event log object
+  * Returns:	evtlog or -ERROR
+@@ -371,4 +372,111 @@ void sde_rsc_debug_dump(u32 mux_sel);
+  */
+ void dsi_ctrl_debug_dump(u32 *entries, u32 size);
+ 
++#else
++static inline struct sde_dbg_evtlog *sde_evtlog_init(void)
++{
++	return NULL;
++}
++
++static inline void sde_evtlog_destroy(struct sde_dbg_evtlog *evtlog)
++{
++}
++
++static inline void sde_evtlog_log(struct sde_dbg_evtlog *evtlog,
++		const char *name, int line, int flag, ...)
++{
++}
++
++static inline void sde_evtlog_dump_all(struct sde_dbg_evtlog *evtlog)
++{
++}
++
++static inline bool sde_evtlog_is_enabled(struct sde_dbg_evtlog *evtlog,
++		u32 flag)
++{
++	return false;
++}
++
++static inline ssize_t sde_evtlog_dump_to_buffer(struct sde_dbg_evtlog *evtlog,
++		char *evtlog_buf, ssize_t evtlog_buf_size,
++		bool update_last_entry)
++{
++	return 0;
++}
++
++static inline void sde_dbg_init_dbg_buses(u32 hwversion)
++{
++}
++
++static inline int sde_dbg_init(struct device *dev,
++		struct sde_dbg_power_ctrl *power_ctrl)
++{
++	return 0;
++}
++
++static inline int sde_dbg_debugfs_register(struct device *dev)
++{
++	return 0;
++}
++
++static inline void sde_dbg_destroy(void)
++{
++}
++
++static inline void sde_dbg_dump(enum sde_dbg_dump_context mode,
++	const char *name, ...)
++{
++}
++
++static inline void sde_dbg_ctrl(const char *name, ...)
++{
++}
++
++static inline int sde_dbg_reg_register_base(const char *name,
++		void __iomem *base, size_t max_offset)
++{
++	return 0;
++}
++
++static inline int sde_dbg_reg_register_cb(const char *name, void (*cb)(void *),
++					  void *ptr)
++{
++	return 0;
++}
++
++static inline void sde_dbg_reg_unregister_cb(const char *name,
++					     void (*cb)(void *), void *ptr)
++{
++}
++
++static inline void sde_dbg_reg_register_dump_range(const char *base_name,
++		const char *range_name, u32 offset_start, u32 offset_end,
++		uint32_t xin_id)
++{
++}
++
++static inline void sde_dbg_set_sde_top_offset(u32 blk_off)
++{
++}
++
++static inline void sde_evtlog_set_filter(
++		struct sde_dbg_evtlog *evtlog, char *filter)
++{
++}
++
++static inline int sde_evtlog_get_filter(struct sde_dbg_evtlog *evtlog,
++		int index, char *buf, size_t bufsz)
++{
++	return -EINVAL;
++}
++
++static inline void sde_rsc_debug_dump(u32 mux_sel)
++{
++}
++
++static inline void dsi_ctrl_debug_dump(u32 entries, u32 size)
++{
++}
++#endif /* defined(CONFIG_DEBUG_FS) */
++
+ #endif /* SDE_DBG_H_ */
+diff --git a/drivers/gpu/drm/msm/sde_rsc.c b/drivers/gpu/drm/msm/sde_rsc.c
+index 022f9f953a717..3b4c9a4a33f1c 100644
+--- a/drivers/gpu/drm/msm/sde_rsc.c
++++ b/drivers/gpu/drm/msm/sde_rsc.c
+@@ -1398,6 +1398,7 @@ int sde_rsc_client_trigger_vote(struct sde_rsc_client *caller_client,
+ }
+ EXPORT_SYMBOL(sde_rsc_client_trigger_vote);
+ 
++#if defined(CONFIG_DEBUG_FS)
+ void sde_rsc_debug_dump(u32 mux_sel)
+ {
+ 	struct sde_rsc_priv *rsc;
+@@ -1411,7 +1412,6 @@ void sde_rsc_debug_dump(u32 mux_sel)
+ 		rsc->hw_ops.debug_dump(rsc, mux_sel);
+ }
+ 
+-#if defined(CONFIG_DEBUG_FS)
+ static int _sde_debugfs_status_show(struct seq_file *s, void *data)
+ {
+ 	struct sde_rsc_priv *rsc;

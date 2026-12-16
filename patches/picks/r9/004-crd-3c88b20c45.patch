@@ -1,0 +1,34 @@
+From 3c88b20c4546984cb3c03aa9af26cdc4016112ff Mon Sep 17 00:00:00 2001
+From: Arian <arian.kulmer@web.de>
+Date: Fri, 23 Jul 2021 19:50:05 +0200
+Subject: [PATCH] msm: camera: cam_fd: Mark device as ready to process on hw
+ start and stop
+
+Change-Id: I86a8f3ed9c300dd12b3076e694869fe0a1dfb76a
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ .../platform/msm/camera/cam_fd/fd_hw_mgr/cam_fd_hw_mgr.c      | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/drivers/media/platform/msm/camera/cam_fd/fd_hw_mgr/cam_fd_hw_mgr.c b/drivers/media/platform/msm/camera/cam_fd/fd_hw_mgr/cam_fd_hw_mgr.c
+index 60e1c9793f944..fcc789bdcc2fb 100644
+--- a/drivers/media/platform/msm/camera/cam_fd/fd_hw_mgr/cam_fd_hw_mgr.c
++++ b/drivers/media/platform/msm/camera/cam_fd/fd_hw_mgr/cam_fd_hw_mgr.c
+@@ -1311,6 +1311,8 @@ static int cam_fd_mgr_hw_start(void *hw_mgr_priv, void *mgr_start_args)
+ 		return rc;
+ 	}
+ 
++	hw_device->ready_to_process = true;
++
+ 	if (hw_device->hw_intf->hw_ops.init) {
+ 		hw_init_args.hw_ctx = hw_ctx;
+ 		hw_init_args.ctx_hw_private = hw_ctx->ctx_hw_private;
+@@ -1688,6 +1690,8 @@ static int cam_fd_mgr_hw_stop(void *hw_mgr_priv, void *mgr_stop_args)
+ 	CAM_DBG(CAM_FD, "FD Device ready_to_process = %d",
+ 		hw_device->ready_to_process);
+ 
++	hw_device->ready_to_process = true;
++
+ 	if (hw_device->hw_intf->hw_ops.deinit) {
+ 		hw_deinit_args.hw_ctx = hw_ctx;
+ 		hw_deinit_args.ctx_hw_private = hw_ctx->ctx_hw_private;

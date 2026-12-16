@@ -1,0 +1,117 @@
+From e0b4f78b5730b98fcd7ef3eb0148c33ea12651ac Mon Sep 17 00:00:00 2001
+From: Flopster101 <nahuelgomez329@gmail.com>
+Date: Sat, 22 Nov 2025 09:42:17 -0300
+Subject: [PATCH] mm: readahead: Add NULL check in read_pages()
+
+User reported a random crash.
+
+Trace shows it happens after a NVT firmware update:
+
+[10789.898466] dsi-drm:[drm_notifier_call_chain] drm_notifier_call_chain, 94, val = 1
+[10789.965302] [NVT-ts] nvt_ts_wakeup_gesture_report 1018: gesture_id = 0
+[10790.045802] dsi-drm:[drm_notifier_call_chain] drm_notifier_call_chain, 94, val = 2
+[10790.046991] [NVT-ts] nvt_drm_notifier_callback 2395: event=1, *blank=0
+[10790.048161] [NVT-ts] nvt_ts_resume 2329: start
+[10790.048177] [NVT-ts] update_firmware_request 312: filename is novatek_ts_tianma_fw.bin
+[10790.085334] [NVT-ts] nvt_get_fw_need_write_size 66: fw_need_write_size = 110592(0x1b000), NVT end flag
+[10790.085350] [NVT-ts] nvt_bin_header_parser 173: ovly_info = 0, ilm_dlm_num = 2, ovly_sec_num = 0, info_sec_num = 13, partition = 15
+[10790.181339] [NVT-ts] nvt_update_firmware 907: Update firmware success! <95969 us>
+[10790.181650] [NVT-ts] nvt_get_fw_info 742: FW info is broken! fw_ver=0x84, ~fw_ver=0xFB
+[10790.181662] [NVT-ts] nvt_get_fw_info 752: retry_count=1
+[10790.181813] [NVT-ts] nvt_get_fw_info 765: FW type is 0x00
+[10790.182374] [NVT-ts] nvt_read_pid 707: PID=591F
+[10790.182991] [NVT-ts] nvt_ts_resume 2364: end
+[10791.700119] audit: rate limit exceeded
+[10791.888360] i2c_geni 4a84000.i2c: i2c error :-107
+[10791.888381] max98927_regmap_write: reg:0x600, val: 0x54, retry(1), rc = -107
+[10792.860007] audit: rate limit exceeded
+[10794.177067] audit: rate limit exceeded
+[10794.432619] Internal error: Attempting to execute userspace memory: 86000005 [#1] PREEMPT SMP
+[10794.432634] Modules linked in:
+[10794.432642] Process crash_dump64 (pid: 8115, stack limit = 0x0000000020c5bcc2)
+[10794.432650] CPU: 1 PID: 8115 Comm: crash_dump64 Tainted: G S      W       4.14.356-Floppy-v1.2-KN/811028-g97d4348cfbce #7
+[10794.432655] Hardware name: Qualcomm Technologies, Inc. trinket pm6125 + pmi632 IDP (DT)
+[10794.432659] task: 0000000047027983 task.stack: 0000000020c5bcc2
+[10794.432670] pc : 0x0
+[10794.432679] lr : __do_page_cache_readahead+0x250/0x2a0
+[10794.432684] sp : ffffff8020b0b830 pstate : 60400145
+[10794.432688] x29: ffffff8020b0b890 x28: 0000000000001300
+[10794.432694] x27: 00000000014200ca x26: ffffffe7e2810b00
+[10794.432700] x25: 0000000000000001 x24: 0000000000000001
+[10794.432705] x23: ffffffbf9d72e580 x22: ffffffbf9d72e588
+[10794.432712] x21: dead000000000100 x20: ffffffe82dbd3700
+[10794.432718] x19: 0000000000000001 x18: 00000075c76da000
+[10794.432724] x17: 00000075c3f449c0 x16: ffffff8cd04d1710
+[10794.432730] x15: 0000000000000000 x14: 0000000000000000
+[10794.432736] x13: 0000000000000000 x12: 0000005b6de8a000
+[10794.432742] x11: 0000000000002f0a x10: 0000005b6de8a000
+[10794.432748] x9 : 56d8bcae7049f600 x8 : 0000000000000000
+[10794.432754] x7 : 0000000000000000 x6 : 0000000000000000
+[10794.432759] x5 : 0000000000039596 x4 : ffffff8cd04b6b20
+[10794.432765] x3 : 00000000ffffffff x2 : ffffffbf9e64ea08
+[10794.432771] x1 : ffffffbf9d72e580 x0 : ffffffe7e2810b00
+[10794.432780]
+[10794.432780] LR: __do_page_cache_readahead+0x210/0x2a0:
+[10794.432784] 4420  f9000528 f9000109 f9400ec2 d10022d7 910402a8 2a1c0363 aa1703e0 aa1403e1
+[10794.432798] 4440  a90022d5 97ffafdb 350000c0 f9403e88 aa1a03e0 aa1703e1 f9400508 d63f0100
+[10794.432811] 4460  f94002c8 37000188 9100d2e8 f9800111 885f7d09 4b180129 880afd09 35ffffaa
+[10794.432823] 4480  d5033bbf 35fffc09 aa1703e0 940001a9 17ffffdd d1000517 17fffff4 d4210000
+[10794.432842]
+[10794.432842] SP: 0xffffff8020b0b7f0:
+[10794.432847] b7f0  00000000 00000000 60400145 00000000 20b0b890 ffffff80 d0494448 ffffff8c
+[10794.432859] b810  ffffffff 0000007f 00000000 00000000 20b0b890 ffffff80 00000000 00000000
+[10794.432871] b830  e2810b00 ffffffe7 00000018 00000000 20b0b860 014200ca 20b0b848 ffffff80
+[10794.432883] b850  20b0b848 ffffff80 20b0b858 ffffff80 20b0b858 ffffff80 20b0b868 ffffff80
+[10794.432896]
+[10794.432899] Call trace:
+[10794.432903]            (null)
+[10794.432910]  filemap_fault+0x32c/0x730
+[10794.432919]  ext4_filemap_fault+0x30/0x50
+[10794.432926]  __do_fault+0x98/0xe0
+[10794.432932]  handle_mm_fault+0x8e4/0xfd0
+[10794.432937]  __get_user_pages+0x1f8/0x520
+[10794.432942]  get_user_pages_remote+0x88/0x280
+[10794.432949]  process_vm_rw_core+0x35c/0x680
+[10794.432954]  process_vm_rw+0x104/0x160
+[10794.432959]  SyS_process_vm_readv+0x10/0x20
+[10794.432966]  __sys_trace_return+0x0/0x4
+[10794.432974] Code: bad PC value
+
+It was traced back to this missing null check. Should do it for now.
+
+Signed-off-by: Flopster101 <nahuelgomez329@gmail.com>
+Signed-off-by: Yahya Wessam <yahyawessam2002@gmail.com>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ mm/readahead.c | 11 +++++++++++
+ 1 file changed, 11 insertions(+)
+
+diff --git a/mm/readahead.c b/mm/readahead.c
+index bf9db0fa45065..d8a95729279e7 100644
+--- a/mm/readahead.c
++++ b/mm/readahead.c
+@@ -115,6 +115,11 @@ static int read_pages(struct address_space *mapping, struct file *filp,
+ 	unsigned page_idx;
+ 	int ret;
+ 
++	if (!mapping || !mapping->a_ops) {
++		put_pages_list(pages);
++		return -EINVAL;
++	}
++
+ 	blk_start_plug(&plug);
+ 
+ 	if (mapping->a_ops->readpages) {
+@@ -124,6 +129,12 @@ static int read_pages(struct address_space *mapping, struct file *filp,
+ 		goto out;
+ 	}
+ 
++	if (!mapping->a_ops->readpage) {
++		ret = -EINVAL;
++		put_pages_list(pages);
++		goto out;
++	}
++
+ 	for (page_idx = 0; page_idx < nr_pages; page_idx++) {
+ 		struct page *page = lru_to_page(pages);
+ 		list_del(&page->lru);

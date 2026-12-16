@@ -1,0 +1,67 @@
+From bb7a66d436886ad1204cefbbaa1357bb9a4e2ac4 Mon Sep 17 00:00:00 2001
+From: Sultan Alsawaf <sultan@kerneltoast.com>
+Date: Sun, 21 Nov 2021 00:37:20 +0530
+Subject: [PATCH] drm/msm/sde: Don't allocate memory dynamically for CRTC
+ atomic check
+
+Every atomic frame commit allocates memory dynamically to check the
+states of the CRTCs, when those allocations can just be stored on the
+stack instead. Eliminate these dynamic memory allocations in the frame
+commit path to improve performance. They don't need need to be zeroed
+out either.
+
+Signed-off-by: Sultan Alsawaf <sultan@kerneltoast.com>
+---
+ drivers/gpu/drm/msm/sde/sde_crtc.c | 18 ++----------------
+ 1 file changed, 2 insertions(+), 16 deletions(-)
+
+diff --git a/drivers/gpu/drm/msm/sde/sde_crtc.c b/drivers/gpu/drm/msm/sde/sde_crtc.c
+index 09ae31f479de5..3874fd5a3d76c 100644
+--- a/drivers/gpu/drm/msm/sde/sde_crtc.c
++++ b/drivers/gpu/drm/msm/sde/sde_crtc.c
+@@ -5383,7 +5383,7 @@ static int sde_crtc_atomic_check(struct drm_crtc *crtc,
+ {
+ 	struct drm_device *dev;
+ 	struct sde_crtc *sde_crtc;
+-	struct plane_state *pstates = NULL;
++	struct plane_state pstates[SDE_PSTATES_MAX];
+ 	struct sde_crtc_state *cstate;
+ 	struct sde_kms *kms;
+ 
+@@ -5393,7 +5393,7 @@ static int sde_crtc_atomic_check(struct drm_crtc *crtc,
+ 
+ 	int cnt = 0, rc = 0, mixer_width, i, z_pos, mixer_height;
+ 
+-	struct sde_multirect_plane_states *multirect_plane = NULL;
++	struct sde_multirect_plane_states multirect_plane[SDE_MULTIRECT_PLANE_MAX];
+ 	int multirect_count = 0;
+ 	const struct drm_plane_state *pipe_staged[SSPP_MAX];
+ 	int left_zpos_cnt = 0, right_zpos_cnt = 0;
+@@ -5424,18 +5424,6 @@ static int sde_crtc_atomic_check(struct drm_crtc *crtc,
+ 		goto end;
+ 	}
+ 
+-	pstates = kcalloc(SDE_PSTATES_MAX,
+-			sizeof(struct plane_state), GFP_KERNEL);
+-
+-	multirect_plane = kcalloc(SDE_MULTIRECT_PLANE_MAX,
+-			sizeof(struct sde_multirect_plane_states),
+-			GFP_KERNEL);
+-
+-	if (!pstates || !multirect_plane) {
+-		rc = -ENOMEM;
+-		goto end;
+-	}
+-
+ 	mode = &state->adjusted_mode;
+ 	SDE_DEBUG("%s: check", sde_crtc->name);
+ 
+@@ -5676,8 +5664,6 @@ static int sde_crtc_atomic_check(struct drm_crtc *crtc,
+ 	}
+ 
+ end:
+-	kfree(pstates);
+-	kfree(multirect_plane);
+ 	_sde_crtc_rp_free_unused(&cstate->rp);
+ 	return rc;
+ }

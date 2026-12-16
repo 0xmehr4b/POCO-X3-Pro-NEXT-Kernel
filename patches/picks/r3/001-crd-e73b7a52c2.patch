@@ -1,0 +1,31 @@
+From e73b7a52c2abe5658e28b223394811ccf9818311 Mon Sep 17 00:00:00 2001
+From: Danny Lin <danny@kdrag0n.dev>
+Date: Sun, 5 May 2019 16:16:55 -0700
+Subject: [PATCH] drm/msm/sde: Remove register write debug logging.
+
+Writing to registers is frequent enough that there is a measurably
+significant portion of CPU time spent on checking the debug mask for
+whether to log. Remove the check and logging call altogether to
+eliminate the overhead.
+
+Signed-off-by: Danny Lin <danny@kdrag0n.dev>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/gpu/drm/msm/sde/sde_hw_util.c | 4 ----
+ 1 file changed, 4 deletions(-)
+
+diff --git a/drivers/gpu/drm/msm/sde/sde_hw_util.c b/drivers/gpu/drm/msm/sde/sde_hw_util.c
+index 013a44263d925..fe4d4ccfcd309 100644
+--- a/drivers/gpu/drm/msm/sde/sde_hw_util.c
++++ b/drivers/gpu/drm/msm/sde/sde_hw_util.c
+@@ -79,10 +79,6 @@ void sde_reg_write(struct sde_hw_blk_reg_map *c,
+ 		u32 val,
+ 		const char *name)
+ {
+-	/* don't need to mutex protect this */
+-	if (c->log_mask & sde_hw_util_log_mask)
+-		SDE_DEBUG_DRIVER("[%s:0x%X] <= 0x%X\n",
+-				name, c->blk_off + reg_off, val);
+ 	writel_relaxed(val, c->base_off + c->blk_off + reg_off);
+ }
+ 

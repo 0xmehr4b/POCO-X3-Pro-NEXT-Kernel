@@ -1,0 +1,31 @@
+From 4a6b6ab5a1e403c66326d8591d9f8f357c8a1eb7 Mon Sep 17 00:00:00 2001
+From: Wei Wang <wvw@google.com>
+Date: Tue, 19 Nov 2019 19:53:47 -0800
+Subject: [PATCH] sched/tune: Increase the cgroup limit to 8
+
+We have 7 groups that is: background/ camera-daemon/ foreground/ rt/
+nnapi-hal/ top-app and root group. Adding another one for testing.
+
+Bug: 150582812
+Test: Build
+Change-Id: I2d749a7bde4ad4c7c05f7218c9a5f39f8533acae
+Signed-off-by: Wei Wang <wvw@google.com>
+(cherry picked from commit 33b0444720e2d492326e4713179d5363472aba8b)
+Signed-off-by: davidchao <davidchao@google.com>
+---
+ kernel/sched/tune.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/kernel/sched/tune.c b/kernel/sched/tune.c
+index 5670542c774e..72f4877c3d02 100644
+--- a/kernel/sched/tune.c
++++ b/kernel/sched/tune.c
+@@ -105,7 +105,7 @@ root_schedtune = {
+  *    implementation especially for the computation of the per-CPU boost
+  *    value
+  */
+-#define BOOSTGROUPS_COUNT 6
++#define BOOSTGROUPS_COUNT 8
+ 
+ /* Array of configured boostgroups */
+ static struct schedtune *allocated_group[BOOSTGROUPS_COUNT] = {
