@@ -7,7 +7,7 @@ body:
     attributes:
       label: Zip
       description: Exact file name you flashed
-      placeholder: NEXT-vayu-20261216-hardened.zip
+      placeholder: NEXT-vayu-20261221-standard.zip
     validations:
       required: true
   - type: input
@@ -35,4 +35,4 @@ body:
     id: logs
     attributes:
       label: Logs
-      description: Attach dmesg and logcat (as root). Remove anything personal first.
+      description: Attach dmesg and logcat (as root). If the phone restarted by itself, also attach /sys/fs/pstore/console-ramoops-0. tools/deepcheck.sh in this repo collects all of it. Remove anything personal first.
