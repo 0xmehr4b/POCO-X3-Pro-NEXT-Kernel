@@ -1,0 +1,30 @@
+From 6d4318cfeeec69ed51ca1dffab039e771c32a42c Mon Sep 17 00:00:00 2001
+From: Puranam V G Tejaswi <pvgtejas@codeaurora.org>
+Date: Wed, 18 Mar 2020 12:28:35 +0530
+Subject: [PATCH] msm: kgsl: use correct load bit value for rbbm perf counter
+
+The load bit value used for RBBM_PERFCTR_RBBM_0 is incorrect.
+Correct the load bit so that the saved value is loaded into the
+desired counter.
+
+Change-Id: Id0c8cb65061ce061ae342f62576ea020553e0f80
+Signed-off-by: Puranam V G Tejaswi <pvgtejas@codeaurora.org>
+Signed-off-by: celtare21 <celtare21@gmail.com>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/gpu/msm/adreno_a6xx.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/drivers/gpu/msm/adreno_a6xx.c b/drivers/gpu/msm/adreno_a6xx.c
+index 0228b963b5ad..b066b827c701 100644
+--- a/drivers/gpu/msm/adreno_a6xx.c
++++ b/drivers/gpu/msm/adreno_a6xx.c
+@@ -2476,7 +2476,7 @@ static struct adreno_perfcount_register a6xx_perfcounters_cp[] = {
+ 
+ static struct adreno_perfcount_register a6xx_perfcounters_rbbm[] = {
+ 	{ KGSL_PERFCOUNTER_NOT_USED, 0, 0, A6XX_RBBM_PERFCTR_RBBM_0_LO,
+-		A6XX_RBBM_PERFCTR_RBBM_0_HI, 15, A6XX_RBBM_PERFCTR_RBBM_SEL_0 },
++		A6XX_RBBM_PERFCTR_RBBM_0_HI, 14, A6XX_RBBM_PERFCTR_RBBM_SEL_0 },
+ 	{ KGSL_PERFCOUNTER_NOT_USED, 0, 0, A6XX_RBBM_PERFCTR_RBBM_1_LO,
+ 		A6XX_RBBM_PERFCTR_RBBM_1_HI, 15, A6XX_RBBM_PERFCTR_RBBM_SEL_1 },
+ 	{ KGSL_PERFCOUNTER_NOT_USED, 0, 0, A6XX_RBBM_PERFCTR_RBBM_2_LO,

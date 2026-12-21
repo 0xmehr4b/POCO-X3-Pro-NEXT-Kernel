@@ -1,0 +1,31 @@
+From 492441a1c2d08ac79bfb44d0f8d49f86228c033f Mon Sep 17 00:00:00 2001
+From: Pooja Kumari <kumarip@codeaurora.org>
+Date: Wed, 11 Mar 2020 19:15:04 +0530
+Subject: [PATCH] msm: ipa3: increase rmnet_ipa timeout value
+
+With current timeout value rmnet_ipa driver is
+getting watchdog timeout. Increase timeout value
+to avoid timeout error.
+
+Bug: 134918361
+Test: Browsing/Speedtest/SST
+Change-Id: I76b35948968114c6540294fe1b560003bed5e1fb
+Signed-off-by: Pooja Kumari <kumarip@codeaurora.org>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/platform/msm/ipa/ipa_v3/rmnet_ipa.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/drivers/platform/msm/ipa/ipa_v3/rmnet_ipa.c b/drivers/platform/msm/ipa/ipa_v3/rmnet_ipa.c
+index 9d286fa10db7c..8b08c4e4a2104 100644
+--- a/drivers/platform/msm/ipa/ipa_v3/rmnet_ipa.c
++++ b/drivers/platform/msm/ipa/ipa_v3/rmnet_ipa.c
+@@ -2179,7 +2179,7 @@ static void ipa3_wwan_setup(struct net_device *dev)
+ 	dev->flags &= ~(IFF_BROADCAST | IFF_MULTICAST);
+ 	dev->needed_headroom = HEADROOM_FOR_QMAP;
+ 	dev->needed_tailroom = TAILROOM;
+-	dev->watchdog_timeo = 1000;
++	dev->watchdog_timeo = 5000;
+ }
+ 
+ /* IPA_RM related functions start*/

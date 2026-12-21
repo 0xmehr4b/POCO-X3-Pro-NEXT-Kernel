@@ -1,0 +1,47 @@
+crd 441499df0f0d92a5ed12e84757ceaea080ba50b0 T UPSTREAM: HID: sony: Fix SHANWAN pad rumbling on USB
+crd 96ef0e182fce157595063bb01e55f82c1fc184f0 T UPSTREAM: HID: sony: Print reversed MAC address via %pMR
+crd cdab13ce689c020be88fa3ff471e4c9c7d006347 T UPSTREAM: HID: sony: Report DS4 version info through sysfs
+crd 36363a5dac39dc2d2640c1a83fee3874bf4f8864 T BACKPORT: HID: sony: Add touchpad support for NSG-MR5U and
+crd b1a68a85889f138be00b4bf67dbc1095cd10b33b T UPSTREAM: HID: sony: Transform one-time SHANWAN check into
+crd 3e68b672275d0598928fe845ab28f7cbc8e38902 T UPSTREAM: HID: sony: Fix SHANWAN PS3 GamePad rumble and led
+crd bbcd281be5aedcc246ccbcc9cdf56b117c56dac2 T UPSTREAM: HID: sony: Report more accurate DS4 power status.
+crd 2a33015f554ac0058b665a00e1dacc7a64da3f33 T UPSTREAM: HID: sony: Don't use fw_version/hw_version for
+crd b903fd99bfb5ba01c51ee7eebda377af35b7f7c1 T UPSTREAM: HID: sony: Workaround for DS4 dongle hotplug kernel
+crd 08dd9293e48ad9338a0c200fce475dbaeb527f73 T UPSTREAM: HID: sony: support for ghlive ps3/wii u dongles
+crd 8e2c240176545720b9ad38f13bd5717448bcf70e T UPSTREAM: HID: sony: Add support for tilt on guitar hero
+crd f9380f1e045c78f00f2fea4c39083f0c5f6d77d4 T UPSTREAM: HID: sony: fix freeze when inserting ghlive ps3/wii
+crd 4fabafa7bd1f34049ef1c0b910d07e6149f96237 T UPSTREAM: HID: sony: support for the ghlive ps4 dongles
+crd 7416c214c8d976ce66e4f812b3c55a7418f7c5fa T UPSTREAM: HID: sony: Fix more ShanWan clone gamepads to not
+crd 7fd7519a77d43f3602035691407847168fdeec0e T UPSTREAM: HID: playstation: Center initial joystick axes to
+crd 4806126e63ff304fe468f4a812b13ee562b00184 T usb: dwc3: Prevent deadlock when wakeup happens through pwr
+crd cf5f45d826546ad1bb55e63c6bd277694ee3f5cd T ASoC 4: wcd_cpe_services: Fix enum-conversion warnings
+crd 8edd0904ccfe91f91b039c17dd0e39dc1d1651eb T techpack: comply with clang 23
+crd 1da1bcc204488419a7da1f5c8545dbc2c9e249a4 T ARM64: configs: Enable IP6_NF_MATCH_HL and IP6_NF_TARGET_HL
+crd 80ad47e16f5500024684ad1cad4a7259a3e798e2 T msm: rdbg: fix g_rdbg_instance initialization
+crd db5f4f5bceb74e5d17e17896febf010245cceab4 T msm: adsprpc: Fix format specifier warnings
+crd 24427944a164ed7c8d50fb14a59e80f8c88b7c01 T drm/msm/sde: Fix format specifier warnings
+crd 449eadaa8329df9be5e439478b363b35a93a7a74 T scsi: ufs: Ensure clocks are ON while running power change
+crd 654402fbf915d9927d5eb2c48d615cfc8c776608 T scsi: ufshcd: Flush exception event before suspend
+crd 89bab825397e06cd3783d5db070b5f55064bc562 T scsi: ufs: fix race b/w resume and err_handler
+crd 6d94366144dc47247fa36cc6f1247f9fc72f9a7c T msm: camera: avoid VLA
+crd 5811f145d2ee794c719d4944703fe83f896ffa76 T scsi: ufs: ufshcd: Remove VLA usage
+crd 366e6299ca3b468047ab859151fba711946b9917 T psi: Fix cpu.pressure for cpu.max and competing cgroups
+crd deec8a4198194f47b08a672594e7601f31c0c16c T scsi: ufs: Fix a bug in ufshcd_system_resume()
+crd 05bc41bdc4a9efe17935bf9d17de77441e94851a T scsi: ufs-qcom: Turn off PHY only if link is not active
+crd 181b8e5ebb5bd878da33f87c96d80f3729db7205 T msm: kgsl: Stop slab shrinker when no more pages can be
+crd 74123058408e15fd5ba332a0b67208e72449f0f9 T msm: kgsl: Change start variable type to int in
+crd 3c94adfe7f01d2622da89e7d3ae4fb8261a6ca9e T msm: kgsl: Clear halt before gmu boot
+crd 3ed30c662d6ebba7eda78b61327d36dc04d06626 T msm: kgsl: Fix gdsc disable timeout during reset
+crd d71abf34f66af4af2278326c3913baace6270990 T msm: kgsl: Signal dump_gate only when worker finishes work
+crd d453eb40be0dba1a37de29d396271f029d238de0 T msm: kgsl: do not set private flag for secure allocations
+crd 6d4318cfeeec69ed51ca1dffab039e771c32a42c T msm: kgsl: use correct load bit value for rbbm perf counter
+crd 8fad489ed463e0a0ba0f755904f2bda488161cad T msm: kgsl: Correctly handle gmu fault interrupts
+crd 928b1d2b50fff911ff31ad01c8cf44118fa8e256 T msm: kgsl: Set gmu fault inside gmu_snapshot
+crd 4ed6387679fa63e16271f5dc0c7482c1902df42b T msm: kgsl: Do not allow uncached buffers to be marked
+crd e3cc4e20964e666f4f8d1f27f4eb316f3b465a9d T msm: kgsl: set vm_pgoff of vma to zero
+crd 320b93a627c574834a4d4dffb3ee3681dfa809fe T msm: kgsl: Do not clear dispatcher fault when adreno reset
+crd 19e6414d151f582a7767df5b37296e4c2cd73b3f T msm: kgsl: Don't wait for room in context queue when context
+crd 4aa712c2899c8d4e7e48950c9b45915e8e411a22 T msm: msm_bus: create blacklist for source nodes
+crd da705950ac5e985609f1312d62cb23d9d998b4c4 T msm: msm_bus: remove wait on wake/sleep request for disp RSC
+crd dc2e47f4eb4e652f2e3eac3823756745a2efacea T qcacmn: Fix suspicious string concatenation warning in fwlog
+crd 492441a1c2d08ac79bfb44d0f8d49f86228c033f T msm: ipa3: increase rmnet_ipa timeout value

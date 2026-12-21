@@ -1,0 +1,59 @@
+From 4ed6387679fa63e16271f5dc0c7482c1902df42b Mon Sep 17 00:00:00 2001
+From: Urvashi Agrawal <urvaagra@codeaurora.org>
+Date: Tue, 11 Feb 2020 15:18:18 -0800
+Subject: [PATCH] msm: kgsl: Do not allow uncached buffers to be marked
+ iocoherent
+
+Add a check to allow only cached buffers to be marked iocoherent.
+We can't enable io-coherency for uncached buffers because of
+situations where hardware might snoop the cpu caches which can
+have stale data. This happens primarily due to the limitations
+of dma caching APIs available on arm64.
+
+Change-Id: Iafad086d38559139cb45f6a290071ec6d58ad3a3
+Signed-off-by: Urvashi Agrawal <urvaagra@codeaurora.org>
+Signed-off-by: Deepak Kumar <dkumar@codeaurora.org>
+Signed-off-by: celtare21 <celtare21@gmail.com>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/gpu/msm/kgsl_sharedmem.c | 13 +++++++++++++
+ 1 file changed, 13 insertions(+)
+
+diff --git a/drivers/gpu/msm/kgsl_sharedmem.c b/drivers/gpu/msm/kgsl_sharedmem.c
+index 2565f8147238..641acf9c70e3 100644
+--- a/drivers/gpu/msm/kgsl_sharedmem.c
++++ b/drivers/gpu/msm/kgsl_sharedmem.c
+@@ -21,6 +21,7 @@
+ #include <soc/qcom/scm.h>
+ #include <soc/qcom/secure_buffer.h>
+ #include <linux/ratelimit.h>
++#include <linux/bitfield.h>
+ 
+ #include "kgsl.h"
+ #include "kgsl_sharedmem.h"
+@@ -810,6 +811,7 @@ void kgsl_memdesc_init(struct kgsl_device *device,
+ {
+ 	struct kgsl_mmu *mmu = &device->mmu;
+ 	unsigned int align;
++	u32 cachemode;
+ 
+ 	memset(memdesc, 0, sizeof(*memdesc));
+ 	/* Turn off SVM if the system doesn't support it */
+@@ -824,6 +826,17 @@ void kgsl_memdesc_init(struct kgsl_device *device,
+ 	if (!MMU_FEATURE(mmu, KGSL_MMU_IO_COHERENT))
+ 		flags &= ~((uint64_t) KGSL_MEMFLAGS_IOCOHERENT);
+ 
++	/*
++	 * We can't enable I/O coherency on uncached surfaces because of
++	 * situations where hardware might snoop the cpu caches which can
++	 * have stale data. This happens primarily due to the limitations
++	 * of dma caching APIs available on arm64
++	 */
++	cachemode = FIELD_GET(KGSL_CACHEMODE_MASK, flags);
++	if ((cachemode == KGSL_CACHEMODE_WRITECOMBINE ||
++		cachemode == KGSL_CACHEMODE_UNCACHED))
++		flags &= ~((u64) KGSL_MEMFLAGS_IOCOHERENT);
++
+ 	if (MMU_FEATURE(mmu, KGSL_MMU_NEED_GUARD_PAGE))
+ 		memdesc->priv |= KGSL_MEMDESC_GUARD_PAGE;
+ 

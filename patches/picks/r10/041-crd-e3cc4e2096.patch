@@ -1,0 +1,38 @@
+From e3cc4e20964e666f4f8d1f27f4eb316f3b465a9d Mon Sep 17 00:00:00 2001
+From: Puranam V G Tejaswi <pvgtejas@codeaurora.org>
+Date: Fri, 22 May 2020 17:36:30 +0530
+Subject: [PATCH] msm: kgsl: set vm_pgoff of vma to zero
+
+kgsl gets the entry id or the gpu address through vm_pgoff. It is used
+during mmap and never needed again. But this pgoff has different meaning
+at other parts of kernel. Not setting to zero will let way for wrong
+assumption when tried to unmap a page from the vma.
+
+Change-Id: Ia81c64a77456caf168c6bd23bdf5755c3f3ee31c
+Signed-off-by: Puranam V G Tejaswi <pvgtejas@codeaurora.org>
+Signed-off-by: celtare21 <celtare21@gmail.com>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/gpu/msm/kgsl.c | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+diff --git a/drivers/gpu/msm/kgsl.c b/drivers/gpu/msm/kgsl.c
+index 05df63d937367..063f71ef02f7d 100644
+--- a/drivers/gpu/msm/kgsl.c
++++ b/drivers/gpu/msm/kgsl.c
+@@ -4851,6 +4851,15 @@ static int kgsl_mmap(struct file *file, struct vm_area_struct *vma)
+ 		atomic64_add(entry->memdesc.size,
+ 				&entry->priv->gpumem_mapped);
+ 
++	/*
++	 * kgsl gets the entry id or the gpu address through vm_pgoff.
++	 * It is used during mmap and never needed again. But this vm_pgoff
++	 * has different meaning at other parts of kernel. Not setting to
++	 * zero will let way for wrong assumption when tried to unmap a page
++	 * from this vma.
++	 */
++	vma->vm_pgoff = 0;
++
+ 	trace_kgsl_mem_mmap(entry, vma->vm_start);
+ 	return 0;
+ }

@@ -1,0 +1,87 @@
+From d453eb40be0dba1a37de29d396271f029d238de0 Mon Sep 17 00:00:00 2001
+From: Puranam V G Tejaswi <pvgtejas@codeaurora.org>
+Date: Thu, 27 Feb 2020 02:04:35 +0530
+Subject: [PATCH] msm: kgsl: do not set private flag for secure allocations
+
+The intention to set page private flag was to avoid
+importing secure buffers as non secure buffers. This would
+result in secure buffers being incorrectly mapped to a non
+secure context bank. This problem can arise when importing
+ion buffers, but never with a secure allocation from kgsl.
+There is no means to import a secure kgsl buffer as
+non secure buffer. So setting page private for secure
+allocations done by kgsl can be safely removed.
+
+Change-Id: I9ea879ec36f945a0f1fd57055dc7d4fa3bfe8905
+Signed-off-by: Puranam V G Tejaswi <pvgtejas@codeaurora.org>
+Signed-off-by: celtare21 <celtare21@gmail.com>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/gpu/msm/kgsl_sharedmem.c | 15 +--------------
+ 1 file changed, 1 insertion(+), 14 deletions(-)
+
+diff --git a/drivers/gpu/msm/kgsl_sharedmem.c b/drivers/gpu/msm/kgsl_sharedmem.c
+index 1d5321c3c414e..2565f8147238a 100644
+--- a/drivers/gpu/msm/kgsl_sharedmem.c
++++ b/drivers/gpu/msm/kgsl_sharedmem.c
+@@ -486,12 +486,10 @@ static void kgsl_page_alloc_unmap_kernel(struct kgsl_memdesc *memdesc)
+ 
+ int kgsl_lock_sgt(struct sg_table *sgt, uint64_t size)
+ {
+-	struct scatterlist *sg;
+ 	int dest_perms = PERM_READ | PERM_WRITE;
+ 	int source_vm = VMID_HLOS;
+ 	int dest_vm = VMID_CP_PIXEL;
+ 	int ret;
+-	int i;
+ 
+ 	ret = hyp_assign_table(sgt, &source_vm, 1, &dest_vm, &dest_perms, 1);
+ 	if (ret) {
+@@ -509,10 +507,6 @@ int kgsl_lock_sgt(struct sg_table *sgt, uint64_t size)
+ 		return ret;
+ 	}
+ 
+-	/* Set private bit for each sg to indicate that its secured */
+-	for_each_sg(sgt->sgl, sg, sgt->nents, i)
+-		SetPagePrivate(sg_page(sg));
+-
+ 	return 0;
+ }
+ 
+@@ -522,7 +516,6 @@ int kgsl_unlock_sgt(struct sg_table *sgt)
+ 	int source_vm = VMID_CP_PIXEL;
+ 	int dest_vm = VMID_HLOS;
+ 	int ret;
+-	struct sg_page_iter sg_iter;
+ 
+ 	ret = hyp_assign_table(sgt, &source_vm, 1, &dest_vm, &dest_perms, 1);
+ 
+@@ -531,8 +524,6 @@ int kgsl_unlock_sgt(struct sg_table *sgt)
+ 		return ret;
+ 	}
+ 
+-	for_each_sg_page(sgt->sgl, &sg_iter, sgt->nents, 0)
+-		ClearPagePrivate(sg_page_iter_page(&sg_iter));
+ 	return 0;
+ }
+ 
+@@ -1423,9 +1414,6 @@ static int kgsl_cma_alloc_secure(struct kgsl_device *device,
+ 	if (result != 0)
+ 		goto err;
+ 
+-	/* Set the private bit to indicate that we've secured this */
+-	SetPagePrivate(sg_page(memdesc->sgt->sgl));
+-
+ 	memdesc->priv |= KGSL_MEMDESC_TZ_LOCKED;
+ 
+ 	/* Record statistics */
+@@ -1450,8 +1438,7 @@ static void kgsl_cma_unlock_secure(struct kgsl_memdesc *memdesc)
+ 	if (memdesc->size == 0 || !(memdesc->priv & KGSL_MEMDESC_TZ_LOCKED))
+ 		return;
+ 
+-	if (!scm_lock_chunk(memdesc, 0))
+-		ClearPagePrivate(sg_page(memdesc->sgt->sgl));
++	scm_lock_chunk(memdesc, 0);
+ }
+ 
+ void kgsl_sharedmem_set_noretry(bool val)

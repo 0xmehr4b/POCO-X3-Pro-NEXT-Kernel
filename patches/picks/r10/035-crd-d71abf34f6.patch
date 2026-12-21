@@ -1,0 +1,41 @@
+From d71abf34f66af4af2278326c3913baace6270990 Mon Sep 17 00:00:00 2001
+From: Pankaj Gupta <gpankaj@codeaurora.org>
+Date: Wed, 29 Jan 2020 19:07:24 +0530
+Subject: [PATCH] msm: kgsl: Signal dump_gate only when worker finishes work
+
+Currently we are accessing snapshot structure after signaling
+dump_gate. In corner cases this worker can get preempted
+before driver reads this variable, and eventually client
+dumps the snapshot and snapshot object gets released.
+When worker gets back in execution it will read freed memory
+and will case kernel panic.
+
+To fix this race, do completion for dump_gate after finishing
+work in worker kgsl_snapshot_save_frozen_objs.
+
+Change-Id: Iaf3c9f9e75a6e3e19653d2d166e2da624796ec98
+Signed-off-by: Pankaj Gupta <gpankaj@codeaurora.org>
+Signed-off-by: celtare21 <celtare21@gmail.com>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/gpu/msm/kgsl_snapshot.c | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/gpu/msm/kgsl_snapshot.c b/drivers/gpu/msm/kgsl_snapshot.c
+index a1cb0412c2775..9b4ed27ddd8fd 100644
+--- a/drivers/gpu/msm/kgsl_snapshot.c
++++ b/drivers/gpu/msm/kgsl_snapshot.c
+@@ -1,4 +1,4 @@
+-/* Copyright (c) 2012-2019, The Linux Foundation. All rights reserved.
++/* Copyright (c) 2012-2020, The Linux Foundation. All rights reserved.
+  *
+  * This program is free software; you can redistribute it and/or modify
+  * it under the terms of the GNU General Public License version 2 and
+@@ -1344,6 +1344,6 @@ static void kgsl_snapshot_save_frozen_objs(struct work_struct *work)
+ 				snapshot->ib2base);
+ 
+ gmu_only:
+-	complete_all(&snapshot->dump_gate);
+ 	BUG_ON(device->force_panic);
++	complete_all(&snapshot->dump_gate);
+ }

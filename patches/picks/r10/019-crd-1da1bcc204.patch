@@ -1,0 +1,24 @@
+From 1da1bcc204488419a7da1f5c8545dbc2c9e249a4 Mon Sep 17 00:00:00 2001
+From: ShevT <evgeny.shishkov@gmail.com>
+Date: Sun, 3 Mar 2024 15:59:16 +0300
+Subject: [PATCH] ARM64: configs: Enable IP6_NF_MATCH_HL and IP6_NF_TARGET_HL
+
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ arch/arm64/configs/vendor/sm8150-perf_defconfig | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/arch/arm64/configs/vendor/sm8150-perf_defconfig b/arch/arm64/configs/vendor/sm8150-perf_defconfig
+index 5768d60d9066..b36e528de679 100644
+--- a/arch/arm64/configs/vendor/sm8150-perf_defconfig
++++ b/arch/arm64/configs/vendor/sm8150-perf_defconfig
+@@ -220,7 +220,9 @@ CONFIG_IP_NF_ARP_MANGLE=y
+ CONFIG_NF_CONNTRACK_IPV6=y
+ CONFIG_NF_SOCKET_IPV6=y
+ CONFIG_IP6_NF_IPTABLES=y
++CONFIG_IP6_NF_MATCH_HL=y
+ CONFIG_IP6_NF_MATCH_RPFILTER=y
++CONFIG_IP6_NF_TARGET_HL=y
+ CONFIG_IP6_NF_FILTER=y
+ CONFIG_IP6_NF_TARGET_REJECT=y
+ CONFIG_IP6_NF_MANGLE=y

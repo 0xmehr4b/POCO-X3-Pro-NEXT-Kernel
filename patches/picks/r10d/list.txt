@@ -1,0 +1,4 @@
+crd 628221498b2f01454980daffa860f819c79a1ad9 T drm/msm: dsi-ctrl: remove extra buffer copy
+crd 534e82755437916a4e7b5e225fe114ee773a2cf1 T drm/msm/dsi-staging: Fix transposed panel_switch and
+crd c4c2c19d5ab99a8a895f653b8e51cf6accadf401 T drm/msm: minimize qos remap updates
+crd 2a10d4902a4b46784cb1b9e008daa6051eaf7fa6 T drm/msm: dsi-ctrl: Allow command batches up to the buffer

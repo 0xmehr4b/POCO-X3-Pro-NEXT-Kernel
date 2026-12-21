@@ -1,0 +1,127 @@
+From 8e2c240176545720b9ad38f13bd5717448bcf70e Mon Sep 17 00:00:00 2001
+From: Sanjay Govind <sanjay.govind9@gmail.com>
+Date: Fri, 4 Dec 2020 18:45:27 +1300
+Subject: [PATCH] UPSTREAM: HID: sony: Add support for tilt on guitar hero
+ guitars
+
+This commit adds support for tilt on Standard Guitar Hero PS3 Guitars, and GH3
+PC Guitars, mapping it to ABS_RY.
+
+Note that GH3 PC Guitars are identical, only they use different VID and PIDs.
+
+Also note that vendor id 0x12ba is used by a variety of different rhythm
+controllers on the ps3.
+
+Signed-off-by: Sanjay Govind <sanjay.govind9@gmail.com>
+Signed-off-by: Jiri Kosina <jkosina@suse.cz>
+Signed-off-by: KenHV <yo@kenharris.xyz>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/hid/Kconfig    |  1 +
+ drivers/hid/hid-ids.h  |  6 +++++-
+ drivers/hid/hid-sony.c | 20 ++++++++++++++------
+ 3 files changed, 20 insertions(+), 7 deletions(-)
+
+diff --git a/drivers/hid/Kconfig b/drivers/hid/Kconfig
+index 5907498ff192..d6dd355b4a3e 100644
+--- a/drivers/hid/Kconfig
++++ b/drivers/hid/Kconfig
+@@ -829,6 +829,7 @@ config HID_SONY
+ 	  * Sony PS3 Blue-ray Disk Remote Control (Bluetooth)
+ 	  * Logitech Harmony adapter for Sony Playstation 3 (Bluetooth)
+ 	  * Guitar Hero Live PS3 and Wii U guitar dongles
++	  * Guitar Hero PS3 and PC guitar dongles
+ 
+ config SONY_FF
+ 	bool "Sony PS2/3/4 accessories force feedback support" 
+diff --git a/drivers/hid/hid-ids.h b/drivers/hid/hid-ids.h
+index 178b0c0dc035..4c70b89704ce 100644
+--- a/drivers/hid/hid-ids.h
++++ b/drivers/hid/hid-ids.h
+@@ -43,6 +43,9 @@
+ #define USB_VENDOR_ID_ACTIONSTAR	0x2101
+ #define USB_DEVICE_ID_ACTIONSTAR_1011	0x1011
+ 
++#define USB_VENDOR_ID_ACTIVISION	0x1430
++#define USB_DEVICE_ID_ACTIVISION_GUITAR_DONGLE	0x474c
++
+ #define USB_VENDOR_ID_ADS_TECH		0x06e1
+ #define USB_DEVICE_ID_ADS_TECH_RADIO_SI470X	0xa155
+ 
+@@ -999,8 +1002,9 @@
+ #define USB_DEVICE_ID_SONY_BUZZ_CONTROLLER		0x0002
+ #define USB_DEVICE_ID_SONY_WIRELESS_BUZZ_CONTROLLER	0x1000
+ 
+-#define USB_VENDOR_ID_SONY_GHLIVE			0x12ba
++#define USB_VENDOR_ID_SONY_RHYTHM	0x12ba
+ #define USB_DEVICE_ID_SONY_PS3WIIU_GHLIVE_DONGLE	0x074b
++#define USB_DEVICE_ID_SONY_PS3_GUITAR_DONGLE	0x0100
+ 
+ #define USB_VENDOR_ID_SINO_LITE			0x1345
+ #define USB_DEVICE_ID_SINO_LITE_CONTROLLER	0x3008
+diff --git a/drivers/hid/hid-sony.c b/drivers/hid/hid-sony.c
+index 315912fada03..a093e69b1940 100644
+--- a/drivers/hid/hid-sony.c
++++ b/drivers/hid/hid-sony.c
+@@ -11,6 +11,7 @@
+  *  Copyright (c) 2014-2016 Frank Praznik <frank.praznik@gmail.com>
+  *  Copyright (c) 2018 Todd Kelner
+  *  Copyright (c) 2020 Pascal Giard <pascal.giard@etsmtl.ca>
++ *  Copyright (c) 2020 Sanjay Govind <sanjay.govind9@gmail.com>
+  */
+ 
+ /*
+@@ -62,7 +63,8 @@
+ #define NSG_MR5U_REMOTE_BT        BIT(14)
+ #define NSG_MR7U_REMOTE_BT        BIT(15)
+ #define SHANWAN_GAMEPAD           BIT(16)
+-#define GHL_GUITAR_PS3WIIU        BIT(17)
++#define GH_GUITAR_CONTROLLER      BIT(17)
++#define GHL_GUITAR_PS3WIIU        BIT(18)
+ 
+ #define SIXAXIS_CONTROLLER (SIXAXIS_CONTROLLER_USB | SIXAXIS_CONTROLLER_BT)
+ #define MOTION_CONTROLLER (MOTION_CONTROLLER_USB | MOTION_CONTROLLER_BT)
+@@ -87,7 +89,7 @@
+ #define NSG_MRXU_MAX_Y 1868
+ 
+ #define GHL_GUITAR_POKE_INTERVAL 10 /* In seconds */
+-#define GHL_GUITAR_TILT_USAGE 44
++#define GUITAR_TILT_USAGE 44
+ 
+ /* Magic value and data taken from GHLtarUtility:
+  * https://github.com/ghlre/GHLtarUtility/blob/master/PS3Guitar.cs
+@@ -695,7 +697,7 @@ static int guitar_mapping(struct hid_device *hdev, struct hid_input *hi,
+ 	if ((usage->hid & HID_USAGE_PAGE) == HID_UP_MSVENDOR) {
+ 		unsigned int abs = usage->hid & HID_USAGE;
+ 
+-		if (abs == GHL_GUITAR_TILT_USAGE) {
++		if (abs == GUITAR_TILT_USAGE) {
+ 			hid_map_usage_clear(hi, usage, bit, max, EV_ABS, ABS_RY);
+ 			return 1;
+ 		}
+@@ -1484,7 +1486,7 @@ static int sony_mapping(struct hid_device *hdev, struct hid_input *hi,
+ 	if (sc->quirks & DUALSHOCK4_CONTROLLER)
+ 		return ds4_mapping(hdev, hi, field, usage, bit, max);
+ 
+-	if (sc->quirks & GHL_GUITAR_PS3WIIU)
++	if (sc->quirks & GH_GUITAR_CONTROLLER)
+ 		return guitar_mapping(hdev, hi, field, usage, bit, max);
+ 
+ 	/* Let hid-core decide for the others */
+@@ -3278,8 +3280,14 @@ static const struct hid_device_id sony_devices[] = {
+ 	{ HID_BLUETOOTH_DEVICE(USB_VENDOR_ID_SMK, USB_DEVICE_ID_SMK_NSG_MR7U_REMOTE),
+ 		.driver_data = NSG_MR7U_REMOTE_BT },
+ 	/* Guitar Hero Live PS3 and Wii U guitar dongles */
+-	{ HID_USB_DEVICE(USB_VENDOR_ID_SONY_GHLIVE, USB_DEVICE_ID_SONY_PS3WIIU_GHLIVE_DONGLE),
+-		.driver_data = GHL_GUITAR_PS3WIIU},
++	{ HID_USB_DEVICE(USB_VENDOR_ID_SONY_RHYTHM, USB_DEVICE_ID_SONY_PS3WIIU_GHLIVE_DONGLE),
++		.driver_data = GHL_GUITAR_PS3WIIU | GH_GUITAR_CONTROLLER },
++	/* Guitar Hero PC Guitar Dongle */
++	{ HID_USB_DEVICE(USB_VENDOR_ID_ACTIVISION, USB_DEVICE_ID_ACTIVISION_GUITAR_DONGLE),
++		.driver_data = GH_GUITAR_CONTROLLER },
++	/* Guitar Hero PS3 World Tour Guitar Dongle */
++	{ HID_USB_DEVICE(USB_VENDOR_ID_SONY_RHYTHM, USB_DEVICE_ID_SONY_PS3_GUITAR_DONGLE),
++		.driver_data = GH_GUITAR_CONTROLLER },
+ 	{ }
+ };
+ MODULE_DEVICE_TABLE(hid, sony_devices);

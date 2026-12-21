@@ -1,0 +1,53 @@
+From cf5f45d826546ad1bb55e63c6bd277694ee3f5cd Mon Sep 17 00:00:00 2001
+From: ShevT <evgeny.shishkov@gmail.com>
+Date: Fri, 30 Jan 2026 16:21:59 +0300
+Subject: [PATCH] ASoC 4: wcd_cpe_services: Fix enum-conversion warnings
+
+techpack/audio/4.0/asoc/codecs/wcd_cpe_services.c:998:31: error: implicit conversion from enumeration type 'enum cpe_svc_result' to different enumeration type 'enum cpe_process_result' [-Werror,-Wimplicit-enum-enum-cast]
+  990 |         enum cpe_process_result rc = CPE_SVC_FAILED;
+      |                                 ~~   ^~~~~~~~~~~~~~
+techpack/audio/4.0/asoc/codecs/wcd_cpe_services.c:2003:10: error: implicit conversion from enumeration type 'enum cpe_svc_result' to different enumeration type 'enum cmi_api_result' [-Werror,-Wimplicit-enum-enum-cast]
+  995 |                 return CPE_SVC_NO_MEMORY;
+      |                 ~~~~~~ ^~~~~~~~~~~~~~~~~
+techpack/audio/4.0/asoc/codecs/wcd_cpe_services.c:2018:10: error: implicit conversion from enumeration type 'enum cpe_svc_result' to different enumeration type 'enum cmi_api_result' [-Werror,-Wimplicit-enum-enum-cast]
+ 2010 |                 return CPE_SVC_NO_MEMORY;
+      |                 ~~~~~~ ^~~~~~~~~~~~~~~~~
+3 errors generated.
+
+Change-Id: I9160d0401ce211fa7f430af8f92d6313e06756c0
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ techpack/audio/4.0/asoc/codecs/wcd_cpe_services.c | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/techpack/audio/4.0/asoc/codecs/wcd_cpe_services.c b/techpack/audio/4.0/asoc/codecs/wcd_cpe_services.c
+index 08e7de25e53a0..6fd5e059b3a4b 100644
+--- a/techpack/audio/4.0/asoc/codecs/wcd_cpe_services.c
++++ b/techpack/audio/4.0/asoc/codecs/wcd_cpe_services.c
+@@ -987,7 +987,7 @@ static enum cpe_svc_result broadcast_boot_event(
+ static enum cpe_process_result cpe_boot_initialize(struct cpe_info *t_info,
+ 	enum cpe_svc_result *cpe_rc)
+ {
+-	enum cpe_process_result rc = CPE_SVC_FAILED;
++	enum cpe_process_result rc = (enum cpe_process_result)CPE_SVC_FAILED;
+ 	struct cpe_svc_notification payload;
+ 	struct cmi_core_svc_event_system_boot *p = NULL;
+ 
+@@ -1992,7 +1992,7 @@ enum cmi_api_result cmi_send_msg(void *message)
+ 		      GFP_ATOMIC);
+ 	if (!msg) {
+ 		CPE_SVC_REL_LOCK(&cpe_d.cpe_api_mutex, "cpe_api");
+-		return CPE_SVC_NO_MEMORY;
++		return (enum cmi_api_result)CPE_SVC_NO_MEMORY;
+ 	}
+ 
+ 	if (CMI_HDR_GET_OBM_FLAG(hdr) == CMI_OBM_FLAG_OUT_BAND)
+@@ -2007,7 +2007,7 @@ enum cmi_api_result cmi_send_msg(void *message)
+ 	if (!msg->payload) {
+ 		kfree(msg);
+ 		CPE_SVC_REL_LOCK(&cpe_d.cpe_api_mutex, "cpe_api");
+-		return CPE_SVC_NO_MEMORY;
++		return (enum cmi_api_result)CPE_SVC_NO_MEMORY;
+ 	}
+ 
+ 	msg->address = 0;

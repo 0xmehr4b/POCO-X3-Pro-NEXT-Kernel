@@ -1,0 +1,82 @@
+From 2a33015f554ac0058b665a00e1dacc7a64da3f33 Mon Sep 17 00:00:00 2001
+From: Roderick Colenbrander <roderick.colenbrander@sony.com>
+Date: Mon, 9 Nov 2020 23:22:29 -0800
+Subject: [PATCH] UPSTREAM: HID: sony: Don't use fw_version/hw_version for
+ sysfs cleanup.
+
+The DS4 dongle reports fw_version and hw_version as 0 when no actual
+DS4 is connected to it. This prevents cleaning up sysfs nodes upon
+device remove.
+
+This patch decouples sysfs cleanup from the fw_version and hw_version
+values by introducing boolean values.
+
+Signed-off-by: Roderick Colenbrander <roderick.colenbrander@sony.com>
+Signed-off-by: Jiri Kosina <jkosina@suse.cz>
+Signed-off-by: KenHV <yo@kenharris.xyz>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/hid/hid-sony.c | 16 ++++++++--------
+ 1 file changed, 8 insertions(+), 8 deletions(-)
+
+diff --git a/drivers/hid/hid-sony.c b/drivers/hid/hid-sony.c
+index 308d9ef848c5..03ed7ed20e6e 100644
+--- a/drivers/hid/hid-sony.c
++++ b/drivers/hid/hid-sony.c
+@@ -553,7 +553,9 @@ struct sony_sc {
+ 	struct power_supply_desc battery_desc;
+ 	int device_id;
+ 	unsigned fw_version;
++	bool fw_version_created;
+ 	unsigned hw_version;
++	bool hw_version_created;
+ 	u8 *output_report_dmabuf;
+ 
+ #ifdef CONFIG_SONY_FF
+@@ -2826,19 +2828,17 @@ static int sony_input_configured(struct hid_device *hdev,
+ 
+ 		ret = device_create_file(&sc->hdev->dev, &dev_attr_firmware_version);
+ 		if (ret) {
+-			/* Make zero for cleanup reasons of sysfs entries. */
+-			sc->fw_version = 0;
+-			sc->hw_version = 0;
+ 			hid_err(sc->hdev, "can't create sysfs firmware_version attribute err: %d\n", ret);
+ 			goto err_stop;
+ 		}
++		sc->fw_version_created = true;
+ 
+ 		ret = device_create_file(&sc->hdev->dev, &dev_attr_hardware_version);
+ 		if (ret) {
+-			sc->hw_version = 0;
+ 			hid_err(sc->hdev, "can't create sysfs hardware_version attribute err: %d\n", ret);
+ 			goto err_stop;
+ 		}
++		sc->hw_version_created = true;
+ 
+ 		/*
+ 		 * The Dualshock 4 touchpad supports 2 touches and has a
+@@ -2930,9 +2930,9 @@ static int sony_input_configured(struct hid_device *hdev,
+ 	 */
+ 	if (sc->ds4_bt_poll_interval)
+ 		device_remove_file(&sc->hdev->dev, &dev_attr_bt_poll_interval);
+-	if (sc->fw_version)
++	if (sc->fw_version_created)
+ 		device_remove_file(&sc->hdev->dev, &dev_attr_firmware_version);
+-	if (sc->hw_version)
++	if (sc->hw_version_created)
+ 		device_remove_file(&sc->hdev->dev, &dev_attr_hardware_version);
+ 	if (sc->quirks & SONY_LED_SUPPORT)
+ 		sony_leds_remove(sc);
+@@ -3038,10 +3038,10 @@ static void sony_remove(struct hid_device *hdev)
+ 	if (sc->quirks & DUALSHOCK4_CONTROLLER_BT)
+ 		device_remove_file(&sc->hdev->dev, &dev_attr_bt_poll_interval);
+ 
+-	if (sc->fw_version)
++	if (sc->fw_version_created)
+ 		device_remove_file(&sc->hdev->dev, &dev_attr_firmware_version);
+ 
+-	if (sc->hw_version)
++	if (sc->hw_version_created)
+ 		device_remove_file(&sc->hdev->dev, &dev_attr_hardware_version);
+ 
+ 	sony_cancel_work_sync(sc);

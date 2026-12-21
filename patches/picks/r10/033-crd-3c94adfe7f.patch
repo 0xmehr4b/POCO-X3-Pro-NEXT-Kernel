@@ -1,0 +1,38 @@
+From 3c94adfe7f01d2622da89e7d3ae4fb8261a6ca9e Mon Sep 17 00:00:00 2001
+From: Pankaj Gupta <gpankaj@codeaurora.org>
+Date: Thu, 13 Feb 2020 15:31:28 +0530
+Subject: [PATCH] msm: kgsl: Clear halt before gmu boot
+
+During hard reset if we are not able to toggle the CX
+gdsc, the halt will remain asserted at the time of next
+GMU boot. This causes GMU boot to fail and lead to NoC
+errors. So clear the halt bit before attempting GMU boot.
+
+Change-Id: Id214e0a9261c1f14de13864c715cf1a9d415e1e7
+Signed-off-by: Harshdeep Dhatt <hdhatt@codeaurora.org>
+Signed-off-by: Pankaj Gupta <gpankaj@codeaurora.org>
+Signed-off-by: celtare21 <celtare21@gmail.com>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/gpu/msm/adreno_a6xx_gmu.c | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/drivers/gpu/msm/adreno_a6xx_gmu.c b/drivers/gpu/msm/adreno_a6xx_gmu.c
+index 02cb35722f402..f90a746e78164 100644
+--- a/drivers/gpu/msm/adreno_a6xx_gmu.c
++++ b/drivers/gpu/msm/adreno_a6xx_gmu.c
+@@ -344,6 +344,14 @@ static int a6xx_gmu_start(struct kgsl_device *device)
+ 
+ 	kgsl_regwrite(device, A6XX_GMU_CX_GMU_WFI_CONFIG, 0x0);
+ 
++	/**
++	 * We may have asserted gbif halt as part of reset sequence which may
++	 * not get cleared if the gdsc was not reset. So clear it before
++	 * attempting GMU boot.
++	 */
++	if (adreno_has_gbif(ADRENO_DEVICE(device)))
++		kgsl_regwrite(device, A6XX_GBIF_HALT, 0x0);
++
+ 	/* Bring GMU out of reset */
+ 	gmu_core_regwrite(device, A6XX_GMU_CM3_SYSRESET, 0);
+ 	/* Make sure the request completes before continuing */

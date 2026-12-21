@@ -1,0 +1,46 @@
+From 3e68b672275d0598928fe845ab28f7cbc8e38902 Mon Sep 17 00:00:00 2001
+From: Hongye Yuan <outmatch@gmail.com>
+Date: Wed, 9 Jan 2019 09:18:09 +0800
+Subject: [PATCH] UPSTREAM: HID: sony: Fix SHANWAN PS3 GamePad rumble and led
+ settings support
+
+Rumble support on SHANWAN PS3 gamepad is not working when a user
+program has asked it to. If a HID Output Reports is sent via Control
+Channel then it will be discard by gamepad, thus rumble motor and led
+settings in Output Report are ignored.
+
+This patch therefore sends HID Output Report via Interrupt Channel to
+SHANWAN gamepad instead of Control Channel, fixing rumble motor and
+led settings.
+
+Signed-off-by: Hongye Yuan <outmatch@gmail.com>
+Reviewed-by: Bastien Nocera <hadess@hadess.net>
+Signed-off-by: Benjamin Tissoires <benjamin.tissoires@redhat.com>
+Signed-off-by: KenHV <yo@kenharris.xyz>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/hid/hid-sony.c | 11 ++++++++---
+ 1 file changed, 8 insertions(+), 3 deletions(-)
+
+diff --git a/drivers/hid/hid-sony.c b/drivers/hid/hid-sony.c
+index 510b5f460df8..a3125ce02188 100644
+--- a/drivers/hid/hid-sony.c
++++ b/drivers/hid/hid-sony.c
+@@ -2195,9 +2195,14 @@ static void sixaxis_send_output_report(struct sony_sc *sc)
+ 		}
+ 	}
+ 
+-	hid_hw_raw_request(sc->hdev, report->report_id, (u8 *)report,
+-			sizeof(struct sixaxis_output_report),
+-			HID_OUTPUT_REPORT, HID_REQ_SET_REPORT);
++	/* SHANWAN controllers require output reports via intr channel */
++	if (sc->quirks & SHANWAN_GAMEPAD)
++		hid_hw_output_report(sc->hdev, (u8 *)report,
++				sizeof(struct sixaxis_output_report));
++	else
++		hid_hw_raw_request(sc->hdev, report->report_id, (u8 *)report,
++				sizeof(struct sixaxis_output_report),
++				HID_OUTPUT_REPORT, HID_REQ_SET_REPORT);
+ }
+ 
+ static void dualshock4_send_output_report(struct sony_sc *sc)

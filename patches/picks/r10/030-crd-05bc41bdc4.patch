@@ -1,0 +1,36 @@
+From 05bc41bdc4a9efe17935bf9d17de77441e94851a Mon Sep 17 00:00:00 2001
+From: Can Guo <cang@codeaurora.org>
+Date: Wed, 10 Mar 2021 22:56:17 -0800
+Subject: [PATCH] scsi: ufs-qcom: Turn off PHY only if link is not active
+
+Do not assume that AH8 always puts the link to hibern8 state before
+turnning off PHY during suspend. Turn off PHY only if link is not
+active.
+
+Change-Id: Ia50fdbe95e29e825b40679ba4519b49e2806b67a
+Signed-off-by: Can Guo <cang@codeaurora.org>
+Signed-off-by: UtsavBalar1231 <utsavbalar1231@gmail.com>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/scsi/ufs/ufs-qcom.c | 8 +-------
+ 1 file changed, 1 insertion(+), 7 deletions(-)
+
+diff --git a/drivers/scsi/ufs/ufs-qcom.c b/drivers/scsi/ufs/ufs-qcom.c
+index d96e595f0fb9..213abf6150bc 100644
+--- a/drivers/scsi/ufs/ufs-qcom.c
++++ b/drivers/scsi/ufs/ufs-qcom.c
+@@ -1529,13 +1529,7 @@ static int ufs_qcom_setup_clocks(struct ufs_hba *hba, bool on,
+ 			ufs_qcom_dev_ref_clk_ctrl(host, true);
+ 
+ 	} else if (!on && (status == PRE_CHANGE)) {
+-		/*
+-		 * If auto hibern8 is supported then the link will already
+-		 * be in hibern8 state and the ref clock can be gated.
+-		 */
+-		if ((ufshcd_is_auto_hibern8_supported(hba) &&
+-		     hba->hibern8_on_idle.is_enabled) ||
+-		    !ufs_qcom_is_link_active(hba)) {
++		if (!ufs_qcom_is_link_active(hba)) {
+ 			/* disable device ref_clk */
+ 			ufs_qcom_dev_ref_clk_ctrl(host, false);
+ 

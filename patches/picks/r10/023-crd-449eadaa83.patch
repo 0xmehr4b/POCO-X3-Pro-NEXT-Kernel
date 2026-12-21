@@ -1,0 +1,58 @@
+From 449eadaa8329df9be5e439478b363b35a93a7a74 Mon Sep 17 00:00:00 2001
+From: Veerabhadrarao Badiganti <vbadigan@codeaurora.org>
+Date: Tue, 16 Nov 2021 23:38:25 +0100
+Subject: [PATCH] scsi: ufs: Ensure clocks are ON while running power change
+ procedure
+
+UFS driver is not holding clock requests while performing vendor-specific
+power change settings. This can lead to un-clocked access if the
+context which performs this power change sequence (Eg rls_handler) gets
+scheduled out just before this vendor-specific steps and gets a chance
+to run after clock gating delay. Clock gating can turn off the clock
+during this time and can lead to un-clocked access.
+
+CRs-fixed: 2549002
+Change-Id: I49746ed5aa547271fc96cb33656f5fd9db42d07c
+Signed-off-by: Veerabhadrarao Badiganti <vbadigan@codeaurora.org>
+Signed-off-by: Andrzej Perczak <linux@andrzejperczak.com>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/scsi/ufs/ufs-qcom.c | 5 +++++
+ drivers/scsi/ufs/ufshcd.h   | 1 +
+ 2 files changed, 6 insertions(+)
+
+diff --git a/drivers/scsi/ufs/ufs-qcom.c b/drivers/scsi/ufs/ufs-qcom.c
+index 40720bcb0421f..d96e595f0fb9f 100644
+--- a/drivers/scsi/ufs/ufs-qcom.c
++++ b/drivers/scsi/ufs/ufs-qcom.c
+@@ -1288,6 +1288,9 @@ static int ufs_qcom_pwr_change_notify(struct ufs_hba *hba,
+ 	int ret = 0;
+ 	int res = 0;
+ 
++	hba->ufs_stats.clk_hold.ctx = PWR_CHG_NOTIFY;
++	ufshcd_hold(hba, false);
++
+ 	if (!dev_req_params) {
+ 		pr_err("%s: incoming dev_req_params is NULL\n", __func__);
+ 		ret = -EINVAL;
+@@ -1378,6 +1381,8 @@ static int ufs_qcom_pwr_change_notify(struct ufs_hba *hba,
+ 		break;
+ 	}
+ out:
++	hba->ufs_stats.clk_rel.ctx = PWR_CHG_NOTIFY;
++	ufshcd_release(hba, false);
+ 	return ret;
+ }
+ 
+diff --git a/drivers/scsi/ufs/ufshcd.h b/drivers/scsi/ufs/ufshcd.h
+index b51f5d8c5b7bf..fa292a0e4f424 100644
+--- a/drivers/scsi/ufs/ufshcd.h
++++ b/drivers/scsi/ufs/ufshcd.h
+@@ -617,6 +617,7 @@ enum ufshcd_ctx {
+ 	H8_EXIT_WORK,
+ 	UIC_CMD_SEND,
+ 	PWRCTL_CMD_SEND,
++	PWR_CHG_NOTIFY,
+ 	TM_CMD_SEND,
+ 	XFR_REQ_COMPL,
+ 	CLK_SCALE_WORK,

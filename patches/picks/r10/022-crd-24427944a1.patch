@@ -1,0 +1,86 @@
+From 24427944a164ed7c8d50fb14a59e80f8c88b7c01 Mon Sep 17 00:00:00 2001
+From: Sultan Alsawaf <sultan@kerneltoast.com>
+Date: Mon, 11 Jan 2021 23:38:26 -0800
+Subject: [PATCH] drm/msm/sde: Fix format specifier warnings
+
+Signed-off-by: Sultan Alsawaf <sultan@kerneltoast.com>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/gpu/drm/msm/sde/sde_crtc.c            | 2 +-
+ drivers/gpu/drm/msm/sde/sde_encoder_phys_wb.c | 2 +-
+ drivers/gpu/drm/msm/sde/sde_hw_interrupts.c   | 2 +-
+ drivers/gpu/drm/msm/sde/sde_kms.c             | 8 ++++----
+ 4 files changed, 7 insertions(+), 7 deletions(-)
+
+diff --git a/drivers/gpu/drm/msm/sde/sde_crtc.c b/drivers/gpu/drm/msm/sde/sde_crtc.c
+index 555f5f3fe2ddd..c97743220d1b9 100644
+--- a/drivers/gpu/drm/msm/sde/sde_crtc.c
++++ b/drivers/gpu/drm/msm/sde/sde_crtc.c
+@@ -907,7 +907,7 @@ static ssize_t measured_fps_show(struct device *device,
+ 	fps_int = (uint64_t) sde_crtc->fps_info.measured_fps;
+ 	fps_decimal = do_div(fps_int, 10);
+ 	return scnprintf(buf, PAGE_SIZE,
+-	"fps: %d.%d duration:%d frame_count:%llu\n", fps_int, fps_decimal,
++	"fps: %llu.%llu duration:%d frame_count:%llu\n", fps_int, fps_decimal,
+ 			sde_crtc->fps_info.fps_periodic_duration, frame_count);
+ }
+ 
+diff --git a/drivers/gpu/drm/msm/sde/sde_encoder_phys_wb.c b/drivers/gpu/drm/msm/sde/sde_encoder_phys_wb.c
+index 12164d37f1869..ccd0892b412f1 100644
+--- a/drivers/gpu/drm/msm/sde/sde_encoder_phys_wb.c
++++ b/drivers/gpu/drm/msm/sde/sde_encoder_phys_wb.c
+@@ -136,7 +136,7 @@ static void sde_encoder_phys_wb_set_qos_remap(
+ 	qos_params.client_type = phys_enc->in_clone_mode ?
+ 					VBIF_CWB_CLIENT : VBIF_NRT_CLIENT;
+ 
+-	SDE_DEBUG("[qos_remap] wb:%d vbif:%d xin:%d rt:%d clone:%d\n",
++	SDE_DEBUG("[qos_remap] wb:%d vbif:%d xin:%d clone:%d\n",
+ 			qos_params.num,
+ 			qos_params.vbif_idx,
+ 			qos_params.xin_id, qos_params.client_type);
+diff --git a/drivers/gpu/drm/msm/sde/sde_hw_interrupts.c b/drivers/gpu/drm/msm/sde/sde_hw_interrupts.c
+index 038b1fc539077..693b8619709ec 100644
+--- a/drivers/gpu/drm/msm/sde/sde_hw_interrupts.c
++++ b/drivers/gpu/drm/msm/sde/sde_hw_interrupts.c
+@@ -1521,7 +1521,7 @@ struct sde_hw_intr *sde_hw_intr_init(void __iomem *addr,
+ 	}
+ 
+ 	if (count <= 0 || count > MDSS_INTR_MAX) {
+-		pr_err("wrong mapping of supported irqs 0x%x\n",
++		pr_err("wrong mapping of supported irqs 0x%lx\n",
+ 			m->mdss_irqs[0]);
+ 		ret = -EINVAL;
+ 		goto exit;
+diff --git a/drivers/gpu/drm/msm/sde/sde_kms.c b/drivers/gpu/drm/msm/sde/sde_kms.c
+index 672c94a55681b..2c99d55bb7985 100644
+--- a/drivers/gpu/drm/msm/sde/sde_kms.c
++++ b/drivers/gpu/drm/msm/sde/sde_kms.c
+@@ -2047,8 +2047,8 @@ static int sde_kms_set_crtc_for_conn(struct drm_device *dev,
+ 	crtc_state = drm_atomic_get_crtc_state(state, enc->crtc);
+ 	conn_state = drm_atomic_get_connector_state(state, conn);
+ 	if (IS_ERR(conn_state)) {
+-		SDE_ERROR("error %d getting connector %d state\n",
+-				ret, DRMID(conn));
++		SDE_ERROR("error %ld getting connector %d state\n",
++				PTR_ERR(conn_state), DRMID(conn));
+ 		return -EINVAL;
+ 	}
+ 
+@@ -2767,7 +2767,7 @@ static int sde_kms_get_mixer_count(const struct msm_kms *kms,
+ 			mode->hdisplay > max_mixer_width) {
+ 		*num_lm = 2;
+ 		if ((mode_clock_hz >> 1) > max_mdp_clock_hz) {
+-			SDE_DEBUG("[%s] clock %d exceeds max_mdp_clk %d\n",
++			SDE_DEBUG("[%s] clock %lld exceeds max_mdp_clk %lld\n",
+ 					mode->name, mode_clock_hz,
+ 					max_mdp_clock_hz);
+ 			return -EINVAL;
+@@ -3630,7 +3630,7 @@ static int sde_kms_hw_init(struct msm_kms *kms)
+ 	sde_kms->hw_sid = sde_hw_sid_init(sde_kms->sid,
+ 				sde_kms->sid_len, sde_kms->catalog);
+ 	if (IS_ERR(sde_kms->hw_sid)) {
+-		SDE_ERROR("failed to init sid %d\n", PTR_ERR(sde_kms->hw_sid));
++		SDE_ERROR("failed to init sid %ld\n", PTR_ERR(sde_kms->hw_sid));
+ 		sde_kms->hw_sid = NULL;
+ 		goto power_error;
+ 	}

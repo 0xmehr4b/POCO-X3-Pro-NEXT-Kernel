@@ -1,0 +1,61 @@
+From 8fad489ed463e0a0ba0f755904f2bda488161cad Mon Sep 17 00:00:00 2001
+From: Harshdeep Dhatt <hdhatt@codeaurora.org>
+Date: Tue, 4 Dec 2018 13:55:44 -0700
+Subject: [PATCH] msm: kgsl: Correctly handle gmu fault interrupts
+
+Send NMI to gmu so that we don't lose critical gmu state.
+We do not want to trigger dispatcher because we don't know
+whether the gpu was active or not. The best course of action
+is to wait for the next kgsl -> GMU interaction to timeout
+thus triggering GMU snapshot and appropriate recovery steps
+based on whether gpu was active or not.
+
+Change-Id: I17b4245f4e0113bfc902d7dae46bb24d0bc2b65d
+Signed-off-by: Harshdeep Dhatt <hdhatt@codeaurora.org>
+Signed-off-by: celtare21 <celtare21@gmail.com>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/gpu/msm/kgsl_gmu.c | 2 --
+ drivers/gpu/msm/kgsl_hfi.c | 7 ++-----
+ 2 files changed, 2 insertions(+), 7 deletions(-)
+
+diff --git a/drivers/gpu/msm/kgsl_gmu.c b/drivers/gpu/msm/kgsl_gmu.c
+index 5c6ab31ea93b2..c932225966d89 100644
+--- a/drivers/gpu/msm/kgsl_gmu.c
++++ b/drivers/gpu/msm/kgsl_gmu.c
+@@ -1013,8 +1013,6 @@ static irqreturn_t gmu_irq_handler(int irq, void *data)
+ 
+ 		dev_err_ratelimited(&gmu->pdev->dev,
+ 				"GMU watchdog expired interrupt received\n");
+-		adreno_set_gpu_fault(adreno_dev, ADRENO_GMU_FAULT);
+-		adreno_dispatcher_schedule(device);
+ 	}
+ 	if (status & GMU_INT_HOST_AHB_BUS_ERR)
+ 		dev_err_ratelimited(&gmu->pdev->dev,
+diff --git a/drivers/gpu/msm/kgsl_hfi.c b/drivers/gpu/msm/kgsl_hfi.c
+index 64fa1638945b9..62cf45616bef6 100644
+--- a/drivers/gpu/msm/kgsl_hfi.c
++++ b/drivers/gpu/msm/kgsl_hfi.c
+@@ -852,7 +852,6 @@ irqreturn_t hfi_irq_handler(int irq, void *data)
+ 	struct kgsl_device *device = data;
+ 	struct gmu_device *gmu = KGSL_GMU_DEVICE(device);
+ 	struct kgsl_hfi *hfi = &gmu->hfi;
+-	struct adreno_device *adreno_dev = ADRENO_DEVICE(device);
+ 	unsigned int status = 0;
+ 
+ 	adreno_read_gmureg(ADRENO_DEVICE(device),
+@@ -862,12 +861,10 @@ irqreturn_t hfi_irq_handler(int irq, void *data)
+ 
+ 	if (status & HFI_IRQ_DBGQ_MASK)
+ 		tasklet_hi_schedule(&hfi->tasklet);
+-	if (status & HFI_IRQ_CM3_FAULT_MASK) {
++	if (status & HFI_IRQ_CM3_FAULT_MASK)
+ 		dev_err_ratelimited(&gmu->pdev->dev,
+ 				"GMU CM3 fault interrupt received\n");
+-		adreno_set_gpu_fault(adreno_dev, ADRENO_GMU_FAULT);
+-		adreno_dispatcher_schedule(device);
+-	}
++
+ 	if (status & ~HFI_IRQ_MASK)
+ 		dev_err_ratelimited(&gmu->pdev->dev,
+ 				"Unhandled HFI interrupts 0x%lx\n",

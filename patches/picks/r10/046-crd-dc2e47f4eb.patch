@@ -1,0 +1,38 @@
+From dc2e47f4eb4e652f2e3eac3823756745a2efacea Mon Sep 17 00:00:00 2001
+From: Danny Lin <danny@kdrag0n.dev>
+Date: Tue, 11 Aug 2020 16:13:35 -0700
+Subject: [PATCH] qcacmn: Fix suspicious string concatenation warning in fwlog
+
+Clang warns:
+
+drivers/staging/qcacld-3.0/../qca-wifi-host-cmn/utils/fwlog/dbglog_host.c:745:3: error: suspicious concatenation of string literals in an array initialization; did you mean to separate the elements with a comma? [-Werror,-Wstring-concatenation]
+         "BEACON_EVENT_SWBA_SEND_FAILED",
+         ^
+../drivers/staging/qcacld-3.0/../qca-wifi-host-cmn/utils/fwlog/dbglog_host.c:744:3: note: place parentheses around the string literal to silence warning
+        {""                     /* BEACON */
+         ^
+1 error generated.
+
+Change-Id: I9ef8be9db2bdf6dbf3985d358fcb2dde8cdfbe17
+Signed-off-by: Danny Lin <danny@kdrag0n.dev>
+Signed-off-by: Adam W. Willis <return.of.octobot@gmail.com>
+Signed-off-by: Albert I <kras@raphielgang.org>
+Signed-off-by: Alexander Winkowski <dereference23@outlook.com>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/staging/qca-wifi-host-cmn/utils/fwlog/dbglog_host.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/drivers/staging/qca-wifi-host-cmn/utils/fwlog/dbglog_host.c b/drivers/staging/qca-wifi-host-cmn/utils/fwlog/dbglog_host.c
+index c0889fd83db5a..7d6d6cd1e00bc 100644
+--- a/drivers/staging/qca-wifi-host-cmn/utils/fwlog/dbglog_host.c
++++ b/drivers/staging/qca-wifi-host-cmn/utils/fwlog/dbglog_host.c
+@@ -739,7 +739,7 @@ char *DBG_MSG_ARR[WLAN_MODULE_ID_MAX][MAX_DBG_MSGS] = {
+ 	},
+ 	{""                     /* HOST */
+ 	},
+-	{""                     /* BEACON */
++	{                       /* BEACON */
+ 	 "BEACON_EVENT_SWBA_SEND_FAILED",
+ 	 "BEACON_EVENT_EARLY_RX_BMISS_STATUS",
+ 	 "BEACON_EVENT_EARLY_RX_SLEEP_SLOP",

@@ -1,0 +1,37 @@
+From 534e82755437916a4e7b5e225fe114ee773a2cf1 Mon Sep 17 00:00:00 2001
+From: Sultan Alsawaf <sultan@kerneltoast.com>
+Date: Sat, 16 Jan 2021 17:03:18 -0800
+Subject: [PATCH] drm/msm/dsi-staging: Fix transposed panel_switch and
+ panel_post_switch
+
+The post switch should be done after the normal switch, not the other
+way around.
+
+Signed-off-by: Sultan Alsawaf <sultan@kerneltoast.com>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/gpu/drm/msm/dsi-staging/dsi_display.c | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/gpu/drm/msm/dsi-staging/dsi_display.c b/drivers/gpu/drm/msm/dsi-staging/dsi_display.c
+index a2dd62919f18..b06fce680ce6 100644
+--- a/drivers/gpu/drm/msm/dsi-staging/dsi_display.c
++++ b/drivers/gpu/drm/msm/dsi-staging/dsi_display.c
+@@ -7738,7 +7738,7 @@ int dsi_display_enable(struct dsi_display *display)
+ 	mode = display->panel->cur_mode;
+ 
+ 	if (mode->dsi_mode_flags & DSI_MODE_FLAG_DMS) {
+-		rc = dsi_panel_post_switch(display->panel);
++		rc = dsi_panel_switch(display->panel);
+ 		if (rc) {
+ 			pr_err("[%s] failed to switch DSI panel mode, rc=%d\n",
+ 				   display->name, rc);
+@@ -7765,7 +7765,7 @@ int dsi_display_enable(struct dsi_display *display)
+ 	}
+ 
+ 	if (mode->dsi_mode_flags & DSI_MODE_FLAG_DMS) {
+-		rc = dsi_panel_switch(display->panel);
++		rc = dsi_panel_post_switch(display->panel);
+ 		if (rc)
+ 			pr_err("[%s] failed to switch DSI panel mode, rc=%d\n",
+ 				   display->name, rc);

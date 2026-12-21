@@ -1,0 +1,32 @@
+From 80ad47e16f5500024684ad1cad4a7259a3e798e2 Mon Sep 17 00:00:00 2001
+From: Park Ju Hyung <qkrwngud825@gmail.com>
+Date: Fri, 5 Mar 2021 15:37:59 +0530
+Subject: [PATCH] msm: rdbg: fix g_rdbg_instance initialization
+
+GCC complains:
+
+  CC [M]  drivers/char/rdbg.o
+/tmp/op7/drivers/char/rdbg.c:139:4: error: positional initialization of field in 'struct' declared with 'designated_init' attribute [-Werror=designated-init]
+  139 |  { {0} },
+      |    ^
+/tmp/op7/drivers/char/rdbg.c:139:4: note: (near initialization for 'g_rdbg_instance.cdev')
+
+Signed-off-by: Park Ju Hyung <qkrwngud825@gmail.com>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ drivers/char/rdbg.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/drivers/char/rdbg.c b/drivers/char/rdbg.c
+index 0c623221bd1c0..1052483d5dc3a 100644
+--- a/drivers/char/rdbg.c
++++ b/drivers/char/rdbg.c
+@@ -136,7 +136,7 @@ struct rdbg_device {
+ 
+ int registers[32] = {0};
+ static struct rdbg_device g_rdbg_instance = {
+-	{ {0} },
++	{ },
+ 	NULL,
+ 	0,
+ 	SMP2P_NUM_PROCS,

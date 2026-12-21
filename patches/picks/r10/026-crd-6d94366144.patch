@@ -1,0 +1,26 @@
+From 6d94366144dc47247fa36cc6f1247f9fc72f9a7c Mon Sep 17 00:00:00 2001
+From: Park Ju Hyung <qkrwngud825@gmail.com>
+Date: Sat, 27 Apr 2019 01:15:57 +0900
+Subject: [PATCH] msm: camera: avoid VLA
+
+Signed-off-by: Park Ju Hyung <qkrwngud825@gmail.com>
+(cherry picked from commit 87fed5eff6d6346fcfafdc475fc8be1555777eaa)
+Signed-off-by: Panchajanya1999 <rsk52959@gmail.com>
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ .../camera/cam_sensor_module/cam_sensor_io/cam_sensor_cci_i2c.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/drivers/media/platform/msm/camera/cam_sensor_module/cam_sensor_io/cam_sensor_cci_i2c.c b/drivers/media/platform/msm/camera/cam_sensor_module/cam_sensor_io/cam_sensor_cci_i2c.c
+index 1ec7d9a018c89..ad234b5786f27 100644
+--- a/drivers/media/platform/msm/camera/cam_sensor_module/cam_sensor_io/cam_sensor_cci_i2c.c
++++ b/drivers/media/platform/msm/camera/cam_sensor_module/cam_sensor_io/cam_sensor_cci_i2c.c
+@@ -20,7 +20,7 @@ int32_t cam_cci_i2c_read(struct cam_sensor_cci_client *cci_client,
+ 	enum camera_sensor_i2c_type data_type)
+ {
+ 	int32_t rc = -EINVAL;
+-	unsigned char buf[data_type];
++	unsigned char buf[8];
+ 	struct cam_cci_ctrl cci_ctrl;
+ 
+ 	if (addr_type <= CAMERA_SENSOR_I2C_TYPE_INVALID

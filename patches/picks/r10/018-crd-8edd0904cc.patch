@@ -1,0 +1,46 @@
+From 8edd0904ccfe91f91b039c17dd0e39dc1d1651eb Mon Sep 17 00:00:00 2001
+From: sidex15 <24408329+sidex15@users.noreply.github.com>
+Date: Fri, 12 Jun 2026 18:44:24 +0800
+Subject: [PATCH] techpack: comply with clang 23
+
+Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
+---
+ techpack/audio/asoc/codecs/wcd9xxx-core.c | 2 +-
+ techpack/audio/dsp/usf.c                  | 4 ++--
+ 2 files changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/techpack/audio/asoc/codecs/wcd9xxx-core.c b/techpack/audio/asoc/codecs/wcd9xxx-core.c
+index f1b34b0472519..912442fa93ba4 100644
+--- a/techpack/audio/asoc/codecs/wcd9xxx-core.c
++++ b/techpack/audio/asoc/codecs/wcd9xxx-core.c
+@@ -1208,7 +1208,7 @@ static int wcd9xxx_slim_get_laddr(struct slim_device *sb,
+ 				  const u8 *e_addr, u8 e_len, u8 *laddr)
+ {
+ 	int ret;
+-	const unsigned long timeout = jiffies +
++	unsigned long timeout = jiffies +
+ 				      msecs_to_jiffies(SLIMBUS_PRESENT_TIMEOUT);
+ 
+ 	do {
+diff --git a/techpack/audio/dsp/usf.c b/techpack/audio/dsp/usf.c
+index 263ba1f8b04e9..f9492aa750e32 100644
+--- a/techpack/audio/dsp/usf.c
++++ b/techpack/audio/dsp/usf.c
+@@ -1910,7 +1910,7 @@ static void usf_compat_xx_info_type(struct us_xx_info_type32 *us_xx_info32,
+ 
+ static int usf_set_tx_info32(struct usf_type *usf, unsigned long arg)
+ {
+-	struct us_tx_info_type32 config_tx32;
++	struct us_tx_info_type32 config_tx32 = {};
+ 	struct us_tx_info_type config_tx;
+ 
+ 	int rc = copy_from_user(&config_tx32,
+@@ -1932,7 +1932,7 @@ static int usf_set_tx_info32(struct usf_type *usf, unsigned long arg)
+ 
+ static int usf_set_rx_info32(struct usf_type *usf, unsigned long arg)
+ {
+-	struct us_rx_info_type32 config_rx32;
++	struct us_rx_info_type32 config_rx32 = {};
+ 	struct us_rx_info_type config_rx;
+ 
+ 	int rc = copy_from_user(&config_rx32,
