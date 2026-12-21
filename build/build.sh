@@ -45,6 +45,7 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PATCHES="$HERE/patches"
+[ -d "$PATCHES" ] || PATCHES="$(cd "$HERE/.." && pwd)/patches"   # repo layout: patches/ next to build/
 PICKS="$PATCHES/picks"
 WORK="${WORK:-$HOME/vayu}"
 SRC="$WORK/next"

@@ -75,4 +75,13 @@ rn cat /proc/net/snmp > "$O/12-net.txt" 2>&1; { rn ip addr; c /proc/sys/net/ipv4
   grep -A6 'All wakeup reasons' "$O/11-perf-power.txt"; grep -A8 'All kernel wake locks' "$O/11-perf-power.txt"; } > "$O/13-sleep.txt" 2>&1
 # 14 root stack versions
 { rn /data/adb/ksud -V; rn /data/adb/ksud debug version; rn /data/adb/ksu/bin/susfs show version; rn /data/adb/ksu/bin/susfs show enabled_features; rn /data/adb/ksud feature list; } > "$O/14-rootstack-versions.txt" 2>&1
+# 15 reboot / crash evidence (read only: pstore, boot reasons, tombstone/ANR lists, dropbox index)
+{ rn getprop ro.boot.bootreason; rn getprop sys.boot.reason; rn getprop sys.boot.reason.last; rn getprop persist.sys.boot.reason.history
+  c /proc/sys/kernel/panic /proc/sys/kernel/panic_on_oops; ls -la /sys/fs/pstore 2>&1
+  for f in /sys/fs/pstore/*; do [ -f "$f" ] && { echo "### $f (last 16 KiB)"; tail -c 16384 "$f"; echo; }; done
+  echo "### tombstones"; ls -la /data/tombstones 2>&1 | tail -20
+  echo "### anr"; ls -la /data/anr 2>&1 | tail -20
+  echo "### dropbox crash index"; dumpsys dropbox 2>&1 | grep -E 'SYSTEM_LAST_KMSG|SYSTEM_TOMBSTONE|SYSTEM_RESTART|SYSTEM_BOOT|kernel_panic|system_server_(crash|watchdog|anr)|system_app_(crash|anr)|data_app_(crash|anr|native_crash)' | tail -60
+  echo "### lmkd kills in logcat"; grep -c 'lowmemorykiller: Kill' "$O/03-logcat-all.txt"; grep 'lowmemorykiller: Kill' "$O/03-logcat-all.txt" | tail -15
+} > "$O/15-reboot-crash.txt" 2>&1
 chmod -R a+r "$O"; echo "done: $O"; ls -la "$O"
