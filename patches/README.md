@@ -21,5 +21,7 @@ that breaks the build or adds a compiler warning is reverted.
 | `r5` | procfs, smaps, IDA backports |
 | `r7` | LineageOS schedtune 8 groups, crDroid 17.0 fixes |
 | `r9` | crDroid 17.0: camera `cam_fd`, headset buttons, A76 tuning. The other three were already in the tree |
+| `r10` | crDroid 17.0, 15 to 20 December: USB, UFS, GPU, bus, PSI, mobile data and controller fixes (47) |
+| `r10d` | crDroid 17.0 display picks, for the display test build only (4) |
 
 Small one-line source edits live in `build/edits.py`, grouped by rung.

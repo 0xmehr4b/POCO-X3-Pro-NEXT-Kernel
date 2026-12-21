@@ -1,5 +1,5 @@
 #!/system/bin/sh
-# NEXT tune. Runtime values only; removing the module
+# vayu NEXT tune (V13). Runtime values only; removing the module
 # and rebooting restores the vendor defaults.
 until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 2; done
 sleep 20   # run after /vendor/bin/init.qcom.post_boot.sh has written its values

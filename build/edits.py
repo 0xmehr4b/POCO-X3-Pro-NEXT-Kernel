@@ -572,8 +572,264 @@ R9_EDITS = [
 
 ]
 
+R10_EDITS = [
+    # ---- V13: KGSL fault handler (hand-port of CAF/crDroid 8ad4c57003, adapted to this
+    # tree's process_mutex). Take the process reference inside the list walk, return NULL when
+    # no process owns the faulting pagetable (the old code returned the list-head container,
+    # a bogus pointer that kgsl_process_private_get() then incremented), and drop the
+    # reference on the suppressed-fault early return (it leaked one per UCHE overfetch).
+    ("drivers/gpu/msm/kgsl_iommu.c",
+     "\t\tif (iommu_pt->ttbr0 == ptbase) {\n"
+     "\t\t\tmutex_unlock(&kgsl_driver.process_mutex);\n"
+     "\t\t\treturn p;\n"
+     "\t\t}\n"
+     "\t}\n"
+     "\n"
+     "\tmutex_unlock(&kgsl_driver.process_mutex);\n"
+     "\treturn p;\n"
+     "}\n",
+     "\t\tif (iommu_pt->ttbr0 == ptbase) {\n"
+     "\t\t\tif (!kgsl_process_private_get(p))\n"
+     "\t\t\t\tp = NULL;\n"
+     "\t\t\tmutex_unlock(&kgsl_driver.process_mutex);\n"
+     "\t\t\treturn p;\n"
+     "\t\t}\n"
+     "\t}\n"
+     "\n"
+     "\tmutex_unlock(&kgsl_driver.process_mutex);\n"
+     "\treturn NULL;\n"
+     "}\n",
+     "V13: KGSL identify_process takes the ref under the lock, NULL when not found"),
+    ("drivers/gpu/msm/kgsl_iommu.c",
+     "\tprivate = kgsl_iommu_identify_process(ptbase);\n"
+     "\n"
+     "\tif (!kgsl_process_private_get(private))\n"
+     "\t\tprivate = NULL;\n"
+     "\telse\n"
+     "\t\tpid = pid_nr(private->pid);\n"
+     "\n"
+     "\tif (kgsl_iommu_suppress_pagefault(addr, write, private)) {\n"
+     "\t\tiommu->pagefault_suppression_count++;\n"
+     "\t\treturn ret;\n"
+     "\t}\n",
+     "\tprivate = kgsl_iommu_identify_process(ptbase);\n"
+     "\n"
+     "\tif (private)\n"
+     "\t\tpid = pid_nr(private->pid);\n"
+     "\n"
+     "\tif (kgsl_iommu_suppress_pagefault(addr, write, private)) {\n"
+     "\t\tiommu->pagefault_suppression_count++;\n"
+     "\t\tkgsl_process_private_put(private);\n"
+     "\t\treturn ret;\n"
+     "\t}\n",
+     "V13: KGSL fault handler puts the ref on suppressed faults"),
+
+    # ---- V13: smb5 Type-C power role race (hand-port of CAF 5aa6a4cd84). The getter and the
+    # setter run unlocked; both now hold the existing typec_pr_lock. Everything under it is
+    # non-sleeping: the PMIC regmap is fast_io (qcom-spmi-pmic.c), disable_irq_nosync, and nothing
+    # under it takes the lock again. No charging-current change.
+    ("drivers/power/supply/qcom/smb5-lib.c",
+     "\tu8 ctrl;\n"
+     "\n"
+     "\trc = smblib_read(chg, TYPE_C_MODE_CFG_REG, &ctrl);\n"
+     "\tif (rc < 0) {\n"
+     "\t\tsmblib_err(chg, \"Couldn't read TYPE_C_MODE_CFG_REG rc=%d\\n\",\n"
+     "\t\t\trc);\n"
+     "\t\treturn rc;\n"
+     "\t}\n"
+     "\tsmblib_dbg(chg, PR_MISC, \"TYPE_C_MODE_CFG_REG = 0x%02x\\n\",\n"
+     "\t\t   ctrl);\n"
+     "\n"
+     "\tif (ctrl & TYPEC_DISABLE_CMD_BIT) {\n"
+     "\t\tval->intval = POWER_SUPPLY_TYPEC_PR_NONE;\n"
+     "\t\treturn rc;\n"
+     "\t}\n",
+     "\tu8 ctrl;\n"
+     "\n"
+     "\tspin_lock(&chg->typec_pr_lock);\n"
+     "\trc = smblib_read(chg, TYPE_C_MODE_CFG_REG, &ctrl);\n"
+     "\tif (rc < 0) {\n"
+     "\t\tsmblib_err(chg, \"Couldn't read TYPE_C_MODE_CFG_REG rc=%d\\n\",\n"
+     "\t\t\trc);\n"
+     "\t\tgoto unlock;\n"
+     "\t}\n"
+     "\tsmblib_dbg(chg, PR_MISC, \"TYPE_C_MODE_CFG_REG = 0x%02x\\n\",\n"
+     "\t\t   ctrl);\n"
+     "\n"
+     "\tif (ctrl & TYPEC_DISABLE_CMD_BIT) {\n"
+     "\t\tval->intval = POWER_SUPPLY_TYPEC_PR_NONE;\n"
+     "\t\tgoto unlock;\n"
+     "\t}\n",
+     "V13: smb5 power-role getter locked (1/2)"),
+    ("drivers/power/supply/qcom/smb5-lib.c",
+     "\t\tsmblib_err(chg, \"unsupported power role 0x%02lx\\n\",\n"
+     "\t\t\tctrl & (EN_SRC_ONLY_BIT | EN_SNK_ONLY_BIT));\n"
+     "\t\treturn -EINVAL;\n"
+     "\t}\n"
+     "\n"
+     "\tchg->power_role = val->intval;\n"
+     "\treturn rc;\n"
+     "}\n",
+     "\t\tsmblib_err(chg, \"unsupported power role 0x%02lx\\n\",\n"
+     "\t\t\tctrl & (EN_SRC_ONLY_BIT | EN_SNK_ONLY_BIT));\n"
+     "\t\trc = -EINVAL;\n"
+     "\t\tgoto unlock;\n"
+     "\t}\n"
+     "\n"
+     "\tchg->power_role = val->intval;\n"
+     "unlock:\n"
+     "\tspin_unlock(&chg->typec_pr_lock);\n"
+     "\n"
+     "\treturn rc;\n"
+     "}\n",
+     "V13: smb5 power-role getter locked (2/2)"),
+    ("drivers/power/supply/qcom/smb5-lib.c",
+     "\tif (chg->connector_type == POWER_SUPPLY_CONNECTOR_MICRO_USB)\n"
+     "\t\treturn 0;\n"
+     "\n"
+     "\tsmblib_dbg(chg, PR_MISC, \"power role change: %d --> %d!\",\n",
+     "\tif (chg->connector_type == POWER_SUPPLY_CONNECTOR_MICRO_USB)\n"
+     "\t\treturn 0;\n"
+     "\n"
+     "\tspin_lock(&chg->typec_pr_lock);\n"
+     "\tsmblib_dbg(chg, PR_MISC, \"power role change: %d --> %d!\",\n",
+     "V13: smb5 power-role setter locked (1/6)"),
+    ("drivers/power/supply/qcom/smb5-lib.c",
+     "\t\tsmblib_dbg(chg, PR_MISC, \"power role already in %d, ignore!\",\n"
+     "\t\t\t\tchg->power_role);\n"
+     "\t\treturn 0;\n"
+     "\t}\n",
+     "\t\tsmblib_dbg(chg, PR_MISC, \"power role already in %d, ignore!\",\n"
+     "\t\t\t\tchg->power_role);\n"
+     "\t\tgoto unlock;\n"
+     "\t}\n",
+     "V13: smb5 power-role setter locked (2/6)"),
+    ("drivers/power/supply/qcom/smb5-lib.c",
+     "\tcancel_delayed_work(&chg->pr_lock_clear_work);\n"
+     "\tspin_lock(&chg->typec_pr_lock);\n"
+     "\tif (!chg->pr_lock_in_progress && is_pr_lock) {\n",
+     "\tcancel_delayed_work(&chg->pr_lock_clear_work);\n"
+     "\tif (!chg->pr_lock_in_progress && is_pr_lock) {\n",
+     "V13: smb5 power-role setter locked (3/6)"),
+    ("drivers/power/supply/qcom/smb5-lib.c",
+     "\tchg->pr_lock_in_progress = is_pr_lock;\n"
+     "\tspin_unlock(&chg->typec_pr_lock);\n",
+     "\tchg->pr_lock_in_progress = is_pr_lock;\n",
+     "V13: smb5 power-role setter locked (4/6)"),
+    ("drivers/power/supply/qcom/smb5-lib.c",
+     "\t\tsmblib_err(chg, \"power role %d not supported\\n\", val->intval);\n"
+     "\t\treturn -EINVAL;\n"
+     "\t}\n",
+     "\t\tsmblib_err(chg, \"power role %d not supported\\n\", val->intval);\n"
+     "\t\trc = -EINVAL;\n"
+     "\t\tgoto unlock;\n"
+     "\t}\n",
+     "V13: smb5 power-role setter locked (5/6)"),
+    ("drivers/power/supply/qcom/smb5-lib.c",
+     "\t\tsmblib_err(chg, \"Couldn't write 0x%02x to TYPE_C_INTRPT_ENB_SOFTWARE_CTRL rc=%d\\n\",\n"
+     "\t\t\tpower_role, rc);\n"
+     "\t\treturn rc;\n"
+     "\t}\n"
+     "\n"
+     "\tchg->power_role = val->intval;\n"
+     "\treturn rc;\n"
+     "}\n",
+     "\t\tsmblib_err(chg, \"Couldn't write 0x%02x to TYPE_C_INTRPT_ENB_SOFTWARE_CTRL rc=%d\\n\",\n"
+     "\t\t\tpower_role, rc);\n"
+     "\t\tgoto unlock;\n"
+     "\t}\n"
+     "\n"
+     "\tchg->power_role = val->intval;\n"
+     "unlock:\n"
+     "\tspin_unlock(&chg->typec_pr_lock);\n"
+     "\n"
+     "\treturn rc;\n"
+     "}\n",
+     "V13: smb5 power-role setter locked (6/6)"),
+
+    # ---- V13: keep the last kernel log across a reset. The 8 MB ramoops region had no
+    # console zone (console_size=0), so the 12-21 watchdog resets left no log. 2 MB console;
+    # the dump zone keeps 2 records of 2 MB, pmsg stays 2 MB.
+    ("arch/arm64/boot/dts/qcom/sm8150.dtsi",
+     "\t\t\treg = <0x0 0xa1600000 0x0 0x800000>;\n"
+     "\t\t\trecord-size = <0x200000>;\n"
+     "\t\t\tpmsg-size = <0x200000>;\n",
+     "\t\t\treg = <0x0 0xa1600000 0x0 0x800000>;\n"
+     "\t\t\trecord-size = <0x200000>;\n"
+     "\t\t\tconsole-size = <0x200000>;\n"
+     "\t\t\tpmsg-size = <0x200000>;\n",
+     "V13: ramoops console zone (last kernel log survives a reset)"),
+
+    # ---- V13: no crash-dump screen. download_mode=1 armed Qualcomm's debug image (SDI) at
+    # boot, so a watchdog bite or panic stopped at Xiaomi's "T_T Crashed ... collect some info"
+    # screen until a forced reboot (12-21, twice). With 0 the probe disables SDI (the same SCM
+    # call every normal restart already makes) and the phone reboots by itself; panics still
+    # take the warm reset (in_panic), so the ramoops console survives. EDL is unaffected.
+    ("drivers/power/reset/msm-poweroff.c",
+     "static int download_mode = 1;\n",
+     "static int download_mode = 0;\n",
+     "V13: download mode off by default (reboot instead of the crash-dump screen)"),
+
+    # ---- V13: KFENCE without forced wake-ups (upstream v5.17 KFENCE_DEFERRABLE). The
+    # sample timer was a plain delayed work: it woke an idle CPU every 500 ms.
+    ("lib/Kconfig.kfence",
+     "config KFENCE_SAMPLE_INTERVAL\n",
+     "config KFENCE_DEFERRABLE\n"
+     "\tbool \"Use a deferrable timer to trigger allocations\"\n"
+     "\thelp\n"
+     "\t  Use a deferrable timer to trigger allocations. This avoids forcing\n"
+     "\t  CPU wake-ups if the system is idle, at the risk of a less predictable\n"
+     "\t  sample interval.\n"
+     "\n"
+     "\t  Say N if you are unsure.\n"
+     "\n"
+     "config KFENCE_SAMPLE_INTERVAL\n",
+     "V13: KFENCE_DEFERRABLE option"),
+    ("mm/kfence/core.c",
+     "static DECLARE_DELAYED_WORK(kfence_timer, toggle_allocation_gate);\n",
+     "#ifdef CONFIG_KFENCE_DEFERRABLE\n"
+     "static DECLARE_DEFERRABLE_WORK(kfence_timer, toggle_allocation_gate);\n"
+     "#else\n"
+     "static DECLARE_DELAYED_WORK(kfence_timer, toggle_allocation_gate);\n"
+     "#endif\n",
+     "V13: KFENCE deferrable sample timer"),
+
+    # ---- V13: SuSFS sdcard-monitor statics get the susfs_ prefix (upstream 12-13 rename),
+    # so prefix-based symbol hiding covers them.
+    ("fs/susfs.c", "static struct fsnotify_group *g;\n",
+     "static struct fsnotify_group *susfs_fsnotify_group;\n", "V13: SuSFS rename g (1)"),
+    ("fs/susfs.c", "\tgrp = xchg(&g, NULL);\n",
+     "\tgrp = xchg(&susfs_fsnotify_group, NULL);\n", "V13: SuSFS rename g (2)"),
+    ("fs/susfs.c", "\tfsnotify_init_mark(m, g);\n",
+     "\tfsnotify_init_mark(m, susfs_fsnotify_group);\n", "V13: SuSFS rename g (3)", 2),
+    ("fs/susfs.c", "\tret = fsnotify_add_mark(m, g, inode, NULL, 0);\n",
+     "\tret = fsnotify_add_mark(m, susfs_fsnotify_group, inode, NULL, 0);\n", "V13: SuSFS rename g (4)"),
+    ("fs/susfs.c", "\tg = fsnotify_alloc_group(&fsnotify_ops, 0);\n",
+     "\tsusfs_fsnotify_group = fsnotify_alloc_group(&fsnotify_ops, 0);\n", "V13: SuSFS rename g (5)"),
+    ("fs/susfs.c", "\tg = fsnotify_alloc_group(&fsnotify_ops);\n",
+     "\tsusfs_fsnotify_group = fsnotify_alloc_group(&fsnotify_ops);\n", "V13: SuSFS rename g (6)"),
+    ("fs/susfs.c", "\tif (IS_ERR(g)) {\n",
+     "\tif (IS_ERR(susfs_fsnotify_group)) {\n", "V13: SuSFS rename g (7)"),
+    ("fs/susfs.c", "\t\treturn PTR_ERR(g);\n",
+     "\t\treturn PTR_ERR(susfs_fsnotify_group);\n", "V13: SuSFS rename g (8)"),
+    ("fs/susfs.c", "static struct watch_dir g_watch = {",
+     "static struct watch_dir susfs_watch_dir_data_media_0 = {", "V13: SuSFS rename g_watch (1)"),
+    ("fs/susfs.c", "\tinode = xchg(&g_watch.inode, NULL);\n",
+     "\tinode = xchg(&susfs_watch_dir_data_media_0.inode, NULL);\n", "V13: SuSFS rename g_watch (2)"),
+    ("fs/susfs.c",
+     "\tif (g_watch.kpath.mnt) {\n"
+     "\t\tpath_put(&g_watch.kpath);\n"
+     "\t\tmemset(&g_watch.kpath, 0, sizeof(g_watch.kpath));\n",
+     "\tif (susfs_watch_dir_data_media_0.kpath.mnt) {\n"
+     "\t\tpath_put(&susfs_watch_dir_data_media_0.kpath);\n"
+     "\t\tmemset(&susfs_watch_dir_data_media_0.kpath, 0, sizeof(susfs_watch_dir_data_media_0.kpath));\n",
+     "V13: SuSFS rename g_watch (3)"),
+    ("fs/susfs.c", "\tret = watch_one_dir(&g_watch);\n",
+     "\tret = watch_one_dir(&susfs_watch_dir_data_media_0);\n", "V13: SuSFS rename g_watch (4)"),
+]
+
 GROUPS = {"v6": EDITS, "r1": R1_EDITS, "r4": R4_EDITS, "r1v9": R1_EDITS[:12],
-          "r6": R6_EDITS, "r7": R7_EDITS, "r9": R9_EDITS}
+          "r6": R6_EDITS, "r7": R7_EDITS, "r9": R9_EDITS, "r10": R10_EDITS}
 
 
 def main():

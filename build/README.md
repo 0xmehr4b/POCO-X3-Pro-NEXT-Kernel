@@ -14,9 +14,10 @@ same zips with plain names:
 
 | Step | Release build | Config |
 |:--|:--|:--|
-| `r9s` | Hardened | `configs/config-hardened` |
-| `r9` | Standard | `configs/config-standard` |
-| `r9c21` | Clang 21 | same as standard, other compiler |
+| `r10` | Standard | `configs/config-standard` |
+| `r10s` | Hardened | `configs/config-hardened` |
+| `r10c21` | Clang 21 | same as standard, other compiler |
+| `r10d` | Display test (not released) | standard + 4 display picks |
 
 | File | |
 |:--|:--|

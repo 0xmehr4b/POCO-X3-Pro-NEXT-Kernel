@@ -1,5 +1,32 @@
 # Changelog
 
+## December 22 update
+
+**Fixed**
+- **Crash screen.** After a kernel watchdog reset the phone stopped at the "T_T Crashed" screen until it
+  was forced off. Download mode is now off by default, so the phone restarts by itself.
+- **No crash log.** The persistent RAM log had no kernel-console zone. The last 2 MB of kernel log now
+  survives a reset, in `/sys/fs/pstore/console-ramoops-0`.
+- **Idle wake-ups.** KFENCE's sample timer woke an idle CPU twice a second. It is now deferrable and
+  runs without static keys.
+- **GPU fault handler.** With no process owning the faulting page table, the driver used a stale
+  pointer. A process reference also leaked on every suppressed fault.
+- **USB.** dwc3 deadlock when a device is unplugged while USB is suspended. Type-C power role race that
+  could break enumeration on a PC.
+- **Storage.** Six UFS suspend, resume and error-handler fixes.
+- **GPU.** 13 KGSL reset, GMU fault and mmap fixes.
+- Bus voting, PSI `cpu.pressure`, rmnet_ipa timeout, rdbg init and controller fixes (crDroid 17.0,
+  15 to 20 December, 47 commits).
+
+**Changed**
+- Scheduler tick back to 100 Hz.
+- No build path inside the kernel image.
+- SuSFS sdcard monitor symbols renamed with the `susfs_` prefix, as upstream did.
+
+**Not changed**
+- The NoMount kernel driver stays on the previous version. NoMount 2.4.0 is days old and has open
+  boot loop reports. The driver works with both the 2.3.1 and the 2.4.0 NoMount app.
+
 ## December 2026
 
 **Fixed**

@@ -39,7 +39,7 @@ AnymoreProject | Rebuilds by 0xmehr4b
 | Janky frames, 20 fast scrolls at 120 Hz | 0.94&nbsp;% | **0.44&nbsp;%** |
 | Slowest 1 % of frames, same scroll test | 17&nbsp;ms | **15&nbsp;ms** |
 
-"Before" is the previous build of this kernel on the same phone and ROM. One run
+"Before" is this kernel before the deep sleep fix, on the same phone and ROM. One run
 each. The screen-off test ran 84 minutes before and 5.5 minutes after.
 
 **Why it never slept:** at boot, the audio chip's clock failed to start but kept
@@ -56,7 +56,7 @@ its request open, so every suspend was cancelled. NEXT drops the request.
 
 <br>
 
-41 features in 7 groups. Tap a group to open it. A ✓ means the running kernel showed it on
+46 features in 7 groups. Tap a group to open it. A ✓ means it was seen working on
 the test phone. The rest are in the build but were not tested one by one.
 
 <details open>
@@ -75,7 +75,7 @@ the test phone. The rest are in the build but were not tested one by one.
 </details>
 
 <details>
-<summary><b>Battery and charging</b> (4)</summary>
+<summary><b>Battery and charging</b> (5)</summary>
 <br>
 
 | Feature | What it does |
@@ -84,6 +84,7 @@ the test phone. The rest are in the build but were not tested one by one.
 | **Quiet charger log** ✓ | The charger driver no longer floods the log, so the boot log survives a long charge. |
 | **Charging cap for replaced batteries** | Raised from 2.0 A to 5.1 A for batteries that fail the authentication check. Read the battery warning before you flash. |
 | **Charger detection fixes** | Better handling of chargers that do not support QC2, and charger detection that runs again when needed. |
+| **Fewer idle wake-ups** ✓ | The memory checker no longer wakes an idle CPU twice a second, and the scheduler tick is back to 100 Hz. |
 
 </details>
 
@@ -97,7 +98,7 @@ the test phone. The rest are in the build but were not tested one by one.
 | **Android 17 garbage collector** ✓ | `userfaultfd` is on, so Android runs its newer compacting collector. |
 | **One page per swap read** ✓ | zram reads only the page an app asked for, not eight. |
 | **zram compression** ✓ | LZ4, LZO, deflate and zstd. |
-| **300 Hz timer** | The scheduler checks in every 3.3 ms instead of every 10 ms. |
+| **100 Hz tick** ✓ | The scheduler tick runs at the stock rate for this chip, with fewer wake-ups than 300 Hz. |
 | **CPU scheduling** ✓ | schedutil with WALT load tracking, plus fixes for stuck and capped CPU speeds. |
 | **8 schedtune groups** ✓ | Android 17 needs seven. With six, one group was never created. |
 | **ThinLTO and Cortex-A76 tuning** | The whole kernel is optimised at link time and scheduled for the big cores. |
@@ -120,7 +121,7 @@ the test phone. The rest are in the build but were not tested one by one.
 </details>
 
 <details>
-<summary><b>Display, camera and hardware</b> (8)</summary>
+<summary><b>Display, camera and hardware</b> (11)</summary>
 <br>
 
 | Feature | What it does |
@@ -128,6 +129,9 @@ the test phone. The rest are in the build but were not tested one by one.
 | **30 to 120 Hz** ✓ | Modes at 30, 48, 50, 60, 90 and 120 Hz. |
 | **KCAL colour control** | Adjust screen colour with any KCAL app. |
 | **High brightness mode** | The control that Xiaomi Parts uses on supported ROMs. |
+| **GPU driver fixes** | 13 GPU reset and fault fixes, plus a fault handler that could use a stale pointer and leak a reference. |
+| **Storage fixes** | Six UFS fixes for suspend, resume and error recovery. |
+| **USB fixes** | No deadlock when a device is unplugged while USB sleeps, and no race when the USB-C power role changes. |
 | **Camera fixes** | Corrects a random memory bandwidth request at camera start, face detection readiness and memory unmapping. |
 | **Wired headset buttons** | Button thresholds updated to the values crDroid uses on this phone. |
 | **Touch range check** | Fixes a wrong bounds check in the touch driver. |
@@ -137,16 +141,17 @@ the test phone. The rest are in the build but were not tested one by one.
 </details>
 
 <details>
-<summary><b>Protection and recovery</b> (5)</summary>
+<summary><b>Protection and recovery</b> (6)</summary>
 <br>
 
 | Feature | What it does |
 |:--|:--|
 | **Shadow Call Stack** ✓ | Keeps return addresses in a separate place, so a memory bug cannot easily hijack the kernel. Hardened build only. |
-| **KFENCE** ✓ | Watches for memory bugs while the phone runs. |
+| **KFENCE** ✓ | Watches for memory bugs while the phone runs, without waking idle CPUs. |
 | **Zeroed stack memory** | New stack variables start at zero instead of leftover data. |
 | **Hardened memory handling** | Address randomisation, protected kernel memory, stack protector, hardened user copy and free lists. |
-| **Crash logs survive** | After a kernel panic the phone restarts in a way that keeps the log in `/sys/fs/pstore`. |
+| **Crash log** ✓ | The last 2 MB of kernel log survives a crash or reset, in `/sys/fs/pstore`/console-ramoops-0. |
+| **No crash screen** ✓ | After a kernel crash the phone restarts by itself instead of stopping at the crash screen. |
 
 </details>
 
@@ -171,9 +176,9 @@ the test phone. The rest are in the build but were not tested one by one.
 
 | Build | File | Choose it if |
 |:--|:--|:--|
-| **Hardened** | `NEXT-vayu-20261216-hardened.zip` | Adds Shadow Call Stack. This is the build that ran on the test phone. |
-| **Standard** | `NEXT-vayu-20261216-standard.zip` | The same kernel without Shadow Call Stack. Not run on a phone yet. |
-| **Clang 21** | `NEXT-vayu-20261216-clang21.zip` | The standard kernel built with AOSP clang 21. Not run on a phone yet. |
+| **Standard** | `NEXT-vayu-20261221-standard.zip` | Recommended. This is the build running on the test phone. |
+| **Hardened** | `NEXT-vayu-20261221-hardened.zip` | Adds Shadow Call Stack. Not run on a phone in this release. |
+| **Clang 21** | `NEXT-vayu-20261221-clang21.zip` | The standard kernel built with AOSP clang 21. Not run on a phone yet. |
 | Tune module | `NEXT-tune-module.zip` | Optional. See [Tune module](#tune-module). |
 
 Get them from [Releases](../../releases/latest), with `SHA256SUMS` to compare.
@@ -245,6 +250,12 @@ ls -d /sys/module/rmnet_perf
 
 cat /proc/sys/net/ipv4/tcp_congestion_control
 # bbrplus
+
+cat /sys/module/ramoops/parameters/console_size
+# 2097152
+
+cat /sys/module/msm_poweroff/parameters/download_mode
+# 0
 ```
 
 Settings may show a stock kernel version. That is SuSFS hiding the real one from apps.
@@ -271,6 +282,7 @@ idle core. The effect is not measured yet. Remove it and reboot to undo.
 |:--|:--|
 | Manager says *Unsupported* | Install manager 3.4.2 |
 | Boot loop | Flash your `boot` and `dtbo` backup |
+| Phone restarted by itself | [Open an issue](../../issues/new/choose) with `/sys/fs/pstore/console-ramoops-0` |
 | Anything else | [Open an issue](../../issues/new/choose) with `dmesg` and `logcat` |
 
 <br>
@@ -305,7 +317,15 @@ It was tested on Infinity-X 4.3 with Android 17. Other AOSP ROMs on the Android 
 <summary><b>Hardened or standard?</b></summary>
 <br>
 
-Choose hardened if you want the build that was tested on a real phone. Standard is the same kernel without Shadow Call Stack.
+Choose standard: it is the build running on the test phone. Hardened adds Shadow Call Stack, which makes some memory attacks harder, but it was not run on a phone in this release.
+
+</details>
+
+<details>
+<summary><b>What if the phone crashes?</b></summary>
+<br>
+
+It restarts by itself. The last kernel log is then in /sys/fs/pstore/console-ramoops-0. Attach that file to an issue.
 
 </details>
 
@@ -337,7 +357,7 @@ Flash the boot and dtbo backup you made before installing, in recovery or with f
 <summary><b>Is it bug free?</b></summary>
 <br>
 
-No kernel is. Every kernel zip passes a simulated install before release, and the hardened build ran on a real phone. Keep a backup.
+No kernel is. Every kernel zip passes a simulated install before release, and the standard build runs on the test phone. Keep a backup.
 
 </details>
 
