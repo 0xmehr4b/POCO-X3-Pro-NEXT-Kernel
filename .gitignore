@@ -2,4 +2,8 @@
 *.img
 Image-*
 __pycache__/
+# fetched by build.sh
+patches/picks/r12/*-cip-*.patch
+patches/kernel/0008-*.patch
+patches/picks/r9/006-*.patch
 *.pyc
