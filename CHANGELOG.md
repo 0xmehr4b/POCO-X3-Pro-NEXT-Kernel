@@ -1,12 +1,12 @@
 # Changelog
 
-## December 24 update
+## [December 24, 2026](https://github.com/0xmehr4b/POCO-X3-Pro-NEXT-Kernel/releases/tag/2026.12.24)
 
 **Fixed**
 - **Memory accounting.** Android 17's garbage collector uses `userfaultfd`. The kernel put each of its pages on
   the memory lists before it knew which app owned them, so the counters drifted (3 GB on the test phone). Reclaim
   then skipped some apps and took more from others. Pages now get their owner first. The bug came with
-  `userfaultfd` in the December 2026 build.
+  `userfaultfd` in the December 17 build.
 - **Audio.** A sound lock was taken without blocking interrupts, which could hang a CPU.
 - **Crash log.** Times were wrong after the first sleep, and the watchdog's own messages were filtered out. The log
   now also names the task on every CPU that stopped answering.
@@ -30,7 +30,7 @@
 - After a restart the kernel log is in `/sys/fs/pstore/dmesg-ramoops-0`. `console-ramoops-0` exists only after a
   panic. Attach every file in that folder to an issue.
 
-## December 22 update
+## [December 22, 2026](https://github.com/0xmehr4b/POCO-X3-Pro-NEXT-Kernel/releases/tag/2026.12.22)
 
 **Fixed**
 - **Crash screen.** After a kernel watchdog reset the phone stopped at the "T_T Crashed" screen until it
@@ -57,7 +57,7 @@
 - The NoMount kernel driver stays on the previous version. NoMount 2.4.0 is days old and has open
   boot loop reports. The driver works with both the 2.3.1 and the 2.4.0 NoMount app.
 
-## December 2026
+## [December 17, 2026](https://github.com/0xmehr4b/POCO-X3-Pro-NEXT-Kernel/releases/tag/2026.12)
 
 **Fixed**
 - Deep sleep. The audio codec's clock (`wcd-spi`) kept its request after a failed start

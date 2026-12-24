@@ -2,24 +2,20 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
-  <img src="assets/banner-light.svg" alt="NEXT kernel for POCO X3 Pro. Deep sleep 94 %, about 18 mA with the screen off." width="100%">
+  <img src="assets/banner-light.svg" alt="NEXT kernel for POCO X3 Pro. Deep sleep 94 %, about 18 mA in an idle test." width="100%">
 </picture>
 
 <br>
 
 # NEXT Kernel for POCO X3 Pro
 
-**Sleeps again. Rooted. Verified.**
-
 [![Download](https://img.shields.io/badge/Download-6C5CE7?style=for-the-badge&logo=download&logoColor=white)](../../releases/latest)
 [![Explore the features](https://img.shields.io/badge/Explore%20the%20features-0284C7?style=for-the-badge)](https://0xmehr4b.github.io/POCO-X3-Pro-NEXT-Kernel/)
 [![Tested on Android 17](https://img.shields.io/badge/Tested%20on%20Android%2017-1A1B27?style=for-the-badge&logo=android&logoColor=white)](#compatibility)
 
-[Results](#results) · [Features](#features) · [Install](#install) · [Charging](#charging) · [Check it](#check-it) · [FAQ](#faq) · [Help](#something-off)
+[What's new](#whats-new) · [Results](#results) · [Download](#download) · [Install](#install) · [Charging](#charging) · [Features](#features) · [FAQ](#faq) · [Help](#something-off)
 
 </div>
-
-<br>
 
 NEXT is a custom Linux 4.14 kernel for the Xiaomi POCO X3 Pro (`vayu` and
 `bhima`, Qualcomm Snapdragon 860). It fixes a bug that kept the phone from ever
@@ -28,24 +24,86 @@ NoMount modules. Tested on Infinity-X 4.3 with Android 17.
 
 AnymoreProject | Rebuilds by 0xmehr4b
 
-<br>
+## What's new
+
+**December 24, 2026**
+
+- **Memory accounting fixed.** Android 17's garbage collector made the kernel count app memory wrongly, so it freed memory from the wrong apps. If the earlier December builds closed your apps too often, try this one.
+- **Audio lock fixed.** An interrupt at the wrong moment could hang a CPU.
+- **More than 130 security and stability fixes.** From maintained Linux branches, up to November 2026.
+- **CPU erratum 1286807.** The workaround the big cores in this chip need is now on.
+- **Better crash log.** Correct times, and it names the task that hung.
+
+Everything is in the [changelog](CHANGELOG.md). This release has only run for a
+short time on the test phone.
 
 ## Results
 
 | Measured on one phone | Before | NEXT |
 |:--|--:|--:|
-| Time in deep sleep, screen off, on battery | 0&nbsp;% | **94&nbsp;%** |
-| Battery current, screen off, average | 130&nbsp;mA | **18&nbsp;mA** |
-| Janky frames, 20 fast scrolls at 120 Hz | 0.94&nbsp;% | **0.44&nbsp;%** |
-| Slowest 1 % of frames, same scroll test | 17&nbsp;ms | **15&nbsp;ms** |
+| Time in deep sleep, idle test, screen off | 0&nbsp;% | **94&nbsp;%** |
+| Time in deep sleep, normal use, screen off | 0&nbsp;% | **86&nbsp;%** |
+| Battery current, idle test, screen off | 130&nbsp;mA | **18&nbsp;mA** |
 
-"Before" is this kernel before the deep sleep fix, on the same phone and ROM. One run
-each. The screen-off test ran 84 minutes before and 5.5 minutes after.
+"Before" is this kernel before the deep sleep fix, on the same phone and ROM. The idle test ran 84 minutes before and 5.5 minutes after. Normal use is two checks of about an hour each. Drain in normal use is higher and depends on your apps. Scrolling shows no clear change: 0.4 to 2.4 % janky frames across runs.
 
 **Why it never slept:** at boot, the audio chip's clock failed to start but kept
 its request open, so every suspend was cancelled. NEXT drops the request.
 
+## Download
+
+| Tap to download | Choose it if |
+|:--|:--|
+| [**Standard**](https://github.com/0xmehr4b/POCO-X3-Pro-NEXT-Kernel/releases/download/2026.12.24/NEXT-vayu-20261224-standard.zip) | Recommended. This is the build running on the test phone. |
+| [**Hardened**](https://github.com/0xmehr4b/POCO-X3-Pro-NEXT-Kernel/releases/download/2026.12.24/NEXT-vayu-20261224-hardened.zip) | Adds Shadow Call Stack. Not run on a phone in this release. |
+| [**Clang 21**](https://github.com/0xmehr4b/POCO-X3-Pro-NEXT-Kernel/releases/download/2026.12.24/NEXT-vayu-20261224-clang21.zip) | The standard kernel built with AOSP clang 21. Not run on a phone yet. |
+| [Tune module](https://github.com/0xmehr4b/POCO-X3-Pro-NEXT-Kernel/releases/download/2026.12.24/NEXT-tune-module.zip) | Optional. See [Tune module](#tune-module). |
+
+Checksums are in [SHA256SUMS](https://github.com/0xmehr4b/POCO-X3-Pro-NEXT-Kernel/releases/download/2026.12.24/SHA256SUMS). Older builds are in [Releases](../../releases).
+
+## Install
+
+> [!IMPORTANT]
+> Back up `boot` and `dtbo` first. If your battery was replaced, read [Charging](#charging) before you flash.
+
+1. Back up `boot` and `dtbo` in OrangeFox, TWRP or Kernel Flasher.
+2. Flash the zip in recovery or with Kernel Flasher.
+3. Reboot.
+4. Install the [KernelSU Next manager **3.4.2**](https://github.com/KernelSU-Next/KernelSU-Next/releases/tag/v3.4.2), normal or spoofed.
+
+<details>
+<summary><b>Go back to your old kernel</b></summary>
 <br>
+
+Flash your backup in recovery, or with fastboot:
+
+```
+fastboot flash boot boot-backup.img
+fastboot flash dtbo dtbo-backup.img
+```
+
+</details>
+
+## Charging
+
+> [!WARNING]
+> **Read this if your battery was replaced.** Batteries that fail Xiaomi's
+> authentication check, which includes most replacements, get a higher charging
+> cap: 5.1 A instead of 2.0 A. More current means more heat in a battery nobody
+> has verified. If you don't trust your battery, don't use this kernel.
+
+Temperature protection stays on. The 4.475 V fast charge mode stays off for
+these batteries. The cap for verified batteries is not changed.
+
+## Compatibility
+
+For the POCO X3 Pro only, `vayu` and `bhima`.
+
+| ROM | Status |
+|:--|:--|
+| Infinity-X 4.3, Android 17 | Tested |
+| Other AOSP ROMs on the Android 13 Xiaomi vendor | Should work, not tested |
+| MIUI, HyperOS | Not supported |
 
 ## Features
 
@@ -54,12 +112,10 @@ its request open, so every suspend was cancelled. NEXT drops the request.
   <img src="assets/features-light.svg" alt="Block diagram: root, hiding, memory, CPU, network, mobile data, display and protection connected to the Linux 4.14 core" width="100%">
 </picture>
 
-<br>
-
 50 features in 7 groups. Tap a group to open it. A ✓ means it was seen working on
 the test phone. The rest are in the build but were not tested one by one.
 
-<details open>
+<details>
 <summary><b>Root and hiding</b> (6)</summary>
 <br>
 
@@ -95,7 +151,7 @@ the test phone. The rest are in the build but were not tested one by one.
 | Feature | What it does |
 |:--|:--|
 | **MGLRU** ✓ | A newer way for Linux to choose which memory to free. |
-| **Correct memory accounting** ✓ | Android 17's garbage collector made the kernel count app memory wrongly, by 3 GB on the test phone, so it freed memory from the wrong apps. Fixed. |
+| **Correct memory accounting** | Android 17's garbage collector made the kernel count app memory wrongly, by 3 GB on the test phone, so it freed memory from the wrong apps. Fixed. |
 | **Android 17 garbage collector** ✓ | `userfaultfd` is on, so Android runs its newer compacting collector. |
 | **One page per swap read** ✓ | zram reads only the page an app asked for, not eight. |
 | **zram compression** ✓ | LZ4, LZO, deflate and zstd. |
@@ -174,67 +230,6 @@ the test phone. The rest are in the build but were not tested one by one.
 
 **Not changed:** no overclock, no undervolt, and thermal limits stay as they are.
 
-<br>
-
-## Download
-
-| Build | File | Choose it if |
-|:--|:--|:--|
-| **Standard** | `NEXT-vayu-20261224-standard.zip` | Recommended. This is the build running on the test phone. |
-| **Hardened** | `NEXT-vayu-20261224-hardened.zip` | Adds Shadow Call Stack. Not run on a phone in this release. |
-| **Clang 21** | `NEXT-vayu-20261224-clang21.zip` | The standard kernel built with AOSP clang 21. Not run on a phone yet. |
-| Tune module | `NEXT-tune-module.zip` | Optional. See [Tune module](#tune-module). |
-
-Get them from [Releases](../../releases/latest), with `SHA256SUMS` to compare.
-
-<br>
-
-## Install
-
-> **Replaced battery? Read [Charging](#charging) before you flash.**
-
-1. Back up `boot` and `dtbo` in OrangeFox, TWRP or Kernel Flasher.
-2. Flash the zip in recovery or with Kernel Flasher.
-3. Reboot.
-4. Install the KernelSU Next manager **3.4.2**, normal or spoofed.
-
-<details>
-<summary><b>Go back to your old kernel</b></summary>
-<br>
-
-Flash your backup in recovery, or with fastboot:
-
-```
-fastboot flash boot boot-backup.img
-fastboot flash dtbo dtbo-backup.img
-```
-
-</details>
-
-<br>
-
-## Charging
-
-> **Read this if your battery was replaced.** Batteries that fail Xiaomi's
-> authentication check, which includes most replacements, get a higher charging
-> cap: 5.1 A instead of 2.0 A. More current means more heat in a battery nobody
-> has verified. If you don't trust your battery, don't use this kernel.
-
-Temperature protection stays on. The 4.475 V fast charge mode stays off for
-these batteries. The cap for verified batteries is not changed.
-
-<br>
-
-## Compatibility
-
-| Phones | POCO X3 Pro, `vayu` and `bhima` |
-|:--|:--|
-| Tested | Infinity-X 4.3, Android 17 |
-| Not tested | Other AOSP ROMs on the Android 13 Xiaomi vendor. They should work |
-| Not supported | MIUI, HyperOS, other phones |
-
-<br>
-
 ## Check it
 
 Run as root. The line under each command is what you should see.
@@ -267,8 +262,6 @@ cat /sys/module/msm_poweroff/parameters/download_mode
 
 Settings may show a stock kernel version. That is SuSFS hiding the real one from apps.
 
-<br>
-
 ## Tune module
 
 Optional KernelSU module. It changes two values after boot.
@@ -281,8 +274,6 @@ Optional KernelSU module. It changes two values after boot.
 The first starts freeing memory earlier. The second lets UI threads prefer an
 idle core. The effect is not measured yet. Remove it and reboot to undo.
 
-<br>
-
 ## Something off?
 
 | Problem | Try this |
@@ -292,15 +283,13 @@ idle core. The effect is not measured yet. Remove it and reboot to undo.
 | Phone restarted by itself | [Open an issue](../../issues/new/choose) with every file in `/sys/fs/pstore` |
 | Anything else | [Open an issue](../../issues/new/choose) with `dmesg` and `logcat` |
 
-<br>
-
 ## FAQ
 
 <details>
 <summary><b>Does NEXT fix battery drain on the POCO X3 Pro?</b></summary>
 <br>
 
-It fixes drain caused by the phone never entering deep sleep. On the test phone, screen-off current fell from about 130 mA to about 18 mA. Apps that keep the phone awake will still use battery.
+It fixes drain caused by the phone never entering deep sleep. On the test phone it went from no deep sleep at all to 86 % of the screen-off time in normal use. In a short idle test, current fell from about 130 mA to about 18 mA. Apps that keep the phone awake will still use battery.
 
 </details>
 
@@ -367,8 +356,6 @@ Flash the boot and dtbo backup you made before installing, in recovery or with f
 No kernel is. Every kernel zip passes a simulated install before release. Keep a backup.
 
 </details>
-
-<br>
 
 ## Source and credits
 
