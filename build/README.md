@@ -14,10 +14,10 @@ same zips with plain names:
 
 | Step | Release build | Config |
 |:--|:--|:--|
-| `r13m` | Standard | `configs/config-standard` |
-| `r13ms` | Hardened | `configs/config-hardened` |
-| `r13mc21` | Clang 21 | same as standard, other compiler |
-| `r12` | Fallback (not released) | standard without the last memory manager changes |
+| `r15` | Standard | `configs/config-standard` |
+| `r15s` | Hardened | `configs/config-hardened` |
+| `r15c21` | Clang 21 | same as standard, other compiler |
+| `r14` | Fallback (not released) | standard without the Android 17 memory calls |
 
 The script downloads 128 upstream patches by commit hash before it starts: 126 from Linux 4.19 CIP
 (`patches/picks/r12/cip.txt`), one from YAAP and one from crDroid.

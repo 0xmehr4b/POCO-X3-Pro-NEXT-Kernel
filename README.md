@@ -26,9 +26,11 @@ AnymoreProject | Rebuilds by 0xmehr4b
 
 ## What's new
 
-**December 24, 2026**
+**December 24, 2026, second update**
 
-- **Memory accounting fixed.** Android 17's garbage collector made the kernel count app memory wrongly, so it freed memory from the wrong apps. If the earlier December builds closed your apps too often, try this one.
+- **Android can shrink apps instead of closing them.** Android 17 moves the memory of background apps into compressed swap, but older builds could not do it. On the test phone 410 attempts used to free 40 KB. Now 140 freed 2.3 GB.
+- **USB fixes.** No hang when the USB mode changes, and tethering no longer reads past the end of a packet.
+- **Memory accounting fixed.** Android 17's garbage collector made the kernel count app memory wrongly, so it freed memory from the wrong apps. After three hours of use the count was right to within 2 MB.
 - **Audio lock fixed.** An interrupt at the wrong moment could hang a CPU.
 - **More than 130 security and stability fixes.** From maintained Linux branches, up to November 2026.
 - **CPU erratum 1286807.** The workaround the big cores in this chip need is now on.
@@ -54,12 +56,12 @@ its request open, so every suspend was cancelled. NEXT drops the request.
 
 | Tap to download | Choose it if |
 |:--|:--|
-| [**Standard**](https://github.com/0xmehr4b/POCO-X3-Pro-NEXT-Kernel/releases/download/2026.12.24/NEXT-vayu-20261224-standard.zip) | Recommended. This is the build running on the test phone. |
-| [**Hardened**](https://github.com/0xmehr4b/POCO-X3-Pro-NEXT-Kernel/releases/download/2026.12.24/NEXT-vayu-20261224-hardened.zip) | Adds Shadow Call Stack. Not run on a phone in this release. |
-| [**Clang 21**](https://github.com/0xmehr4b/POCO-X3-Pro-NEXT-Kernel/releases/download/2026.12.24/NEXT-vayu-20261224-clang21.zip) | The standard kernel built with AOSP clang 21. Not run on a phone yet. |
-| [Tune module](https://github.com/0xmehr4b/POCO-X3-Pro-NEXT-Kernel/releases/download/2026.12.24/NEXT-tune-module.zip) | Optional. See [Tune module](#tune-module). |
+| [**Standard**](https://github.com/0xmehr4b/POCO-X3-Pro-NEXT-Kernel/releases/download/2026.12.24.2/NEXT-vayu-20261224.2-standard.zip) | Recommended. This is the build running on the test phone. |
+| [**Hardened**](https://github.com/0xmehr4b/POCO-X3-Pro-NEXT-Kernel/releases/download/2026.12.24.2/NEXT-vayu-20261224.2-hardened.zip) | Adds Shadow Call Stack. Not run on a phone in this release. |
+| [**Clang 21**](https://github.com/0xmehr4b/POCO-X3-Pro-NEXT-Kernel/releases/download/2026.12.24.2/NEXT-vayu-20261224.2-clang21.zip) | The standard kernel built with AOSP clang 21. Not run on a phone yet. |
+| [Tune module](https://github.com/0xmehr4b/POCO-X3-Pro-NEXT-Kernel/releases/download/2026.12.24.2/NEXT-tune-module.zip) | Optional. See [Tune module](#tune-module). |
 
-Checksums are in [SHA256SUMS](https://github.com/0xmehr4b/POCO-X3-Pro-NEXT-Kernel/releases/download/2026.12.24/SHA256SUMS). Older builds are in [Releases](../../releases).
+Checksums are in [SHA256SUMS](https://github.com/0xmehr4b/POCO-X3-Pro-NEXT-Kernel/releases/download/2026.12.24.2/SHA256SUMS). Older builds are in [Releases](../../releases).
 
 ## Install
 
@@ -112,7 +114,7 @@ For the POCO X3 Pro only, `vayu` and `bhima`.
   <img src="assets/features-light.svg" alt="Block diagram: root, hiding, memory, CPU, network, mobile data, display and protection connected to the Linux 4.14 core" width="100%">
 </picture>
 
-50 features in 7 groups. Tap a group to open it. A ✓ means it was seen working on
+52 features in 7 groups. Tap a group to open it. A ✓ means it was seen working on
 the test phone. The rest are in the build but were not tested one by one.
 
 <details>
@@ -145,13 +147,15 @@ the test phone. The rest are in the build but were not tested one by one.
 </details>
 
 <details>
-<summary><b>Speed and memory</b> (10)</summary>
+<summary><b>Speed and memory</b> (12)</summary>
 <br>
 
 | Feature | What it does |
 |:--|:--|
 | **MGLRU** ✓ | A newer way for Linux to choose which memory to free. |
-| **Correct memory accounting** | Android 17's garbage collector made the kernel count app memory wrongly, by 3 GB on the test phone, so it freed memory from the wrong apps. Fixed. |
+| **Correct memory accounting** ✓ | Android 17's garbage collector made the kernel count app memory wrongly, by 3 GB on the test phone, so it freed memory from the wrong apps. Fixed. |
+| **App shrinking for Android 17** ✓ | Android can move the memory of background apps into compressed swap instead of closing them. It asks for this all the time, and older builds could not do it. |
+| **Faster cleanup of closed apps** | Android's memory killer can free the memory of a closed app right away. |
 | **Android 17 garbage collector** ✓ | `userfaultfd` is on, so Android runs its newer compacting collector. |
 | **One page per swap read** ✓ | zram reads only the page an app asked for, not eight. |
 | **zram compression** ✓ | LZ4, LZO, deflate and zstd. |
@@ -189,7 +193,7 @@ the test phone. The rest are in the build but were not tested one by one.
 | **GPU driver fixes** | 13 GPU reset and fault fixes, plus a fault handler that could use a stale pointer and leak a reference. |
 | **Storage fixes** | Six UFS fixes for suspend, resume and error recovery. |
 | **Audio lock fix** | An interrupt at the wrong moment could hang a CPU while sound started or stopped. |
-| **USB fixes** | No deadlock when a device is unplugged while USB sleeps, and no race when the USB-C power role changes. |
+| **USB fixes** | No deadlock on unplug while USB sleeps, no race when the USB-C power role changes, no hang when the USB mode changes, and safe handling of tethering packets. |
 | **Camera fixes** | Corrects a random memory bandwidth request at camera start, face detection readiness and memory unmapping. |
 | **Wired headset buttons** | Button thresholds updated to the values crDroid uses on this phone. |
 | **Touch range check** | Fixes a wrong bounds check in the touch driver. |
@@ -243,6 +247,9 @@ cat /sys/kernel/mm/lru_gen/enabled
 
 cat /proc/sys/vm/stat_refresh; dmesg | grep -c "vmstat_refresh.*-"
 # 0
+
+dumpsys activity cao | grep "Anon Memory Freed"
+# numbers above 0 after some use
 
 cat /proc/sys/vm/page-cluster
 # 0

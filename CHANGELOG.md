@@ -1,5 +1,23 @@
 # Changelog
 
+## [December 24, 2026, second update](https://github.com/0xmehr4b/POCO-X3-Pro-NEXT-Kernel/releases/tag/2026.12.24.2)
+
+**Added**
+- **App shrinking for Android 17.** Android moves the memory of background apps into compressed swap with
+  `process_madvise` (`MADV_PAGEOUT`, `MADV_COLD`). Linux 4.14 does not have it, and Android has no other way, so every
+  attempt failed. It is now ported, and it works with MGLRU. On the test phone 410 attempts freed 40 KB before, and
+  140 freed 2.3 GB after.
+- **`process_mrelease`.** Android's memory killer uses it to free the memory of a closed app right away.
+
+**Fixed**
+- **USB mode change.** A USB service that waited for events held a lock, which could hang the switch to another mode.
+- **USB tethering (NCM).** Packet lengths from the connected computer are now checked, so the kernel no longer reads
+  past the end of a packet.
+
+**Not changed**
+- Everything else is the first December 24 build: same settings, same root and hiding versions, same charging cap,
+  clocks, voltages and thermal limits.
+
 ## [December 24, 2026](https://github.com/0xmehr4b/POCO-X3-Pro-NEXT-Kernel/releases/tag/2026.12.24)
 
 **Fixed**

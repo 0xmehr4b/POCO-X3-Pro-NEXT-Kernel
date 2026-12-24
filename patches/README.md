@@ -8,6 +8,7 @@ hand. The script decides the order, what to skip, and checks the result.
 | `kernel/` | Base series: charge cap, module boot fix, NoMount wiring, refresh rate list, display fix (`0008`, fetched by hash). `0002` and `0007` are skipped (already in SuSFS 2.4.0) |
 | `wiring/` | KernelSU Next wiring and manual hooks, SuSFS upstream fixes, crDroid pstore fixes |
 | `mglru/` | Follow-up fixes for the MGLRU port |
+| `android17/` | Memory calls that Android 17 uses, and two USB gadget fixes |
 | `KernelSU-Next/` | SuSFS bridge and SuSFS SIDs for KernelSU Next |
 | `picks/rN/` | Upstream commits per build rung, listed in each `list.txt` |
 
