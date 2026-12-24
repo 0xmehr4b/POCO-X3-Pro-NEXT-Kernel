@@ -828,8 +828,159 @@ R10_EDITS = [
      "\tret = watch_one_dir(&susfs_watch_dir_data_media_0);\n", "V13: SuSFS rename g_watch (4)"),
 ]
 
+# ---- V14 r11: fixes for bugs shipped in earlier builds and in the base
+_DPCM_LOCK = "\tspin_lock(&fe->card->dpcm_lock);\n"
+_DPCM_UNLOCK = "\tspin_unlock(&fe->card->dpcm_lock);\n"
+R11_EDITS = [
+("mm/vmscan.c","\t\t\t    -stat.nr_lazyfree_fail);\n","\t\t\t    -(long)stat.nr_lazyfree_fail);\n","vmscan: signed lazyfree delta"),
+("drivers/scsi/ufs/ufshcd.c","\tmodel_index = desc_buf[DEVICE_DESC_PARAM_PRDCT_NAME];\n\n\t/* Zero-pad entire buffer","\tmodel_index = desc_buf[DEVICE_DESC_PARAM_PRDCT_NAME];\n\n\t/* read it before the buffer is reused for the product name */\n\tdev_desc->wspecversion = desc_buf[DEVICE_DESC_PARAM_SPEC_VER] << 8 |\n\t\t\t\t  desc_buf[DEVICE_DESC_PARAM_SPEC_VER + 1];\n\n\t/* Zero-pad entire buffer","ufs: spec version before memset (1/2)"),
+("drivers/scsi/ufs/ufshcd.c","\tdev_desc->model[MAX_MODEL_LEN] = '\\0';\n\n\tdev_desc->wspecversion = desc_buf[DEVICE_DESC_PARAM_SPEC_VER] << 8 |\n\t\t\t\t  desc_buf[DEVICE_DESC_PARAM_SPEC_VER + 1];\n\n","\tdev_desc->model[MAX_MODEL_LEN] = '\\0';\n\n","ufs: spec version before memset (2/2)"),
+("drivers/hid/hid-sony.c","\t\tdel_timer_sync(&sc->ghl_poke_timer);\n\t\tusb_free_urb(sc->ghl_urb);\n","\t\t/* the completion handler re-arms the timer: stop the URB for good first */\n\t\tusb_poison_urb(sc->ghl_urb);\n\t\tdel_timer_sync(&sc->ghl_poke_timer);\n\t\tusb_free_urb(sc->ghl_urb);\n","hid-sony: stop the URB before freeing it"),
+("sound/soc/soc-pcm.c","\t\tspin_lock(&fe->card->dpcm_lock);\n","\t\tspin_lock_irqsave(&fe->card->dpcm_lock, flags);\n","dpcm irqsave disconnect lock"),
+("sound/soc/soc-pcm.c","\t\tspin_unlock(&fe->card->dpcm_lock);\n","\t\tspin_unlock_irqrestore(&fe->card->dpcm_lock, flags);\n","dpcm irqsave disconnect unlock"),
+("sound/soc/soc-pcm.c","\n" + _DPCM_LOCK,"\n\tspin_lock_irqsave(&fe->card->dpcm_lock, flags);\n","dpcm irqsave lock",6),
+("sound/soc/soc-pcm.c","\n" + _DPCM_UNLOCK,"\n\tspin_unlock_irqrestore(&fe->card->dpcm_lock, flags);\n","dpcm irqsave unlock",6),
+("drivers/soc/qcom/watchdog_v2.c","\tif (wdog_dd->do_ipi_ping)\n\t\tdump_cpu_alive_mask(wdog_dd);\n\tmsm_trigger_wdog_bite();\n","\tif (wdog_dd->do_ipi_ping) {\n\t\tint cpu;\n\n\t\tdump_cpu_alive_mask(wdog_dd);\n\t\t/* name the task on every CPU that did not answer the ping */\n\t\tfor_each_online_cpu(cpu)\n\t\t\tif (!cpu_idle_pc_state[cpu] &&\n\t\t\t    !cpumask_test_cpu(cpu, &wdog_dd->alive_mask))\n\t\t\t\tdump_cpu_task(cpu);\n\t}\n\tmsm_trigger_wdog_bite();\n","watchdog: log the stuck CPU's task"),
+("drivers/soc/qcom/watchdog_v2.c","#include <linux/sched/clock.h>\n","#include <linux/sched/clock.h>\n#include <linux/sched/debug.h>\n","watchdog: dump_cpu_task prototype"),
+('sound/soc/soc-pcm.c','static int dpcm_be_connect(struct snd_soc_pcm_runtime *fe,\n\t\tstruct snd_soc_pcm_runtime *be, int stream)\n{\n','static int dpcm_be_connect(struct snd_soc_pcm_runtime *fe,\n\t\tstruct snd_soc_pcm_runtime *be, int stream)\n{\n\tunsigned long flags;\n','dpcm flags: dpcm_be_connect'),
+('sound/soc/soc-pcm.c','void dpcm_be_disconnect(struct snd_soc_pcm_runtime *fe, int stream)\n{\n','void dpcm_be_disconnect(struct snd_soc_pcm_runtime *fe, int stream)\n{\n\tunsigned long flags;\n','dpcm flags: dpcm_be_disconnect'),
+('sound/soc/soc-pcm.c','void dpcm_clear_pending_state(struct snd_soc_pcm_runtime *fe, int stream)\n{\n','void dpcm_clear_pending_state(struct snd_soc_pcm_runtime *fe, int stream)\n{\n\tunsigned long flags;\n','dpcm flags: dpcm_clear_pending_state'),
+('sound/soc/soc-pcm.c','static int dpcm_run_update_startup(struct snd_soc_pcm_runtime *fe, int stream)\n{\n','static int dpcm_run_update_startup(struct snd_soc_pcm_runtime *fe, int stream)\n{\n\tunsigned long flags;\n','dpcm flags: dpcm_run_update_startup'),
+('sound/soc/soc-pcm.c','int snd_soc_dpcm_can_be_free_stop(struct snd_soc_pcm_runtime *fe,\n\t\tstruct snd_soc_pcm_runtime *be, int stream)\n{\n','int snd_soc_dpcm_can_be_free_stop(struct snd_soc_pcm_runtime *fe,\n\t\tstruct snd_soc_pcm_runtime *be, int stream)\n{\n\tunsigned long flags;\n','dpcm flags: snd_soc_dpcm_can_be_free_stop'),
+('sound/soc/soc-pcm.c','int snd_soc_dpcm_can_be_params(struct snd_soc_pcm_runtime *fe,\n\t\tstruct snd_soc_pcm_runtime *be, int stream)\n{\n','int snd_soc_dpcm_can_be_params(struct snd_soc_pcm_runtime *fe,\n\t\tstruct snd_soc_pcm_runtime *be, int stream)\n{\n\tunsigned long flags;\n','dpcm flags: snd_soc_dpcm_can_be_params'),
+('sound/soc/soc-pcm.c','static ssize_t dpcm_show_state(struct snd_soc_pcm_runtime *fe,\n\t\t\t\tint stream, char *buf, size_t size)\n{\n','static ssize_t dpcm_show_state(struct snd_soc_pcm_runtime *fe,\n\t\t\t\tint stream, char *buf, size_t size)\n{\n\tunsigned long flags;\n','dpcm flags: dpcm_show_state'),
+# mcopy_atomic_pte() charged the page after mfill_atomic_install_pte() had already put it on the
+# LRU and dropped the page table lock. A full pagevec then files the page under the root cgroup.
+("include/linux/userfaultfd_k.h","\t\t\t\t    unsigned long dst_addr, struct page *page,\n\t\t\t\t    bool newly_allocated, bool wp_copy);\n","\t\t\t\t    unsigned long dst_addr, struct page *page,\n\t\t\t\t    struct mem_cgroup *memcg,\n\t\t\t\t    bool newly_allocated, bool wp_copy);\n","uffd: charge before LRU add (prototype)"),
+("include/linux/userfaultfd_k.h","extern int mfill_atomic_install_pte(","struct mem_cgroup;\n\nextern int mfill_atomic_install_pte(","uffd: charge before LRU add (forward declaration)"),
+("mm/userfaultfd.c","\t\t\t     unsigned long dst_addr, struct page *page,\n\t\t\t     bool newly_allocated, bool wp_copy)\n","\t\t\t     unsigned long dst_addr, struct page *page,\n\t\t\t     struct mem_cgroup *memcg,\n\t\t\t     bool newly_allocated, bool wp_copy)\n","uffd: charge before LRU add (definition)"),
+("mm/userfaultfd.c","\tif (newly_allocated)\n\t\tlru_cache_add_active_or_unevictable(page, dst_vma);\n","\tif (newly_allocated) {\n\t\t/* after rmap, before the page is visible on the LRU; no-op for NULL */\n\t\tmem_cgroup_commit_charge(page, memcg, false, false);\n\t\tlru_cache_add_active_or_unevictable(page, dst_vma);\n\t}\n","uffd: charge before LRU add"),
+("mm/userfaultfd.c","\t\t\t\t       page, true, wp_copy);\n","\t\t\t\t       page, memcg, true, wp_copy);\n","uffd: charge before LRU add (mcopy)"),
+("mm/userfaultfd.c","\t\tmem_cgroup_cancel_charge(page, memcg, false);\n\t\tgoto out_release;\n\t}\n\tmem_cgroup_commit_charge(page, memcg, false, false);\nout:\n","\t\tmem_cgroup_cancel_charge(page, memcg, false);\n\t\tgoto out_release;\n\t}\nout:\n","uffd: drop the late charge"),
+("mm/userfaultfd.c","\t\t\t\t       page, false, wp_copy);\n","\t\t\t\t       page, NULL, false, wp_copy);\n","uffd: charge before LRU add (mcontinue)"),
+("mm/shmem.c","\t\t\t\t       page, true, false);\n","\t\t\t\t       page, NULL, true, false);\n","uffd: shmem has already charged"),
+("kernel/printk/printk.c","\tts += get_total_sleep_time_nsec();\n\treturn sprintf(buf, \"[%5lu.%06lu] \",","\treturn sprintf(buf, \"[%5lu.%06lu] \",","printk: ts_nsec already includes sleep; this added ns to seconds"),
+("drivers/soc/qcom/watchdog_v2.c","\tunsigned long long t = sched_clock();\n\n\tnanosec_rem = do_div(t, 1000000000);\n\tdev_info(wdog_dd->dev, \"Watchdog bark!","\tunsigned long long t = sched_clock();\n\n\t/* the ROM sets console level 4, which would keep all of this out of the crash log */\n\tconsole_verbose();\n\n\tnanosec_rem = do_div(t, 1000000000);\n\tdev_info(wdog_dd->dev, \"Watchdog bark!","watchdog: get the bark into the crash log"),
+]
+
+# ---- V14 r12: upstream fixes ported by hand
+R12_EDITS = [
+    # upstream a66734a1c5e3: a MAP command frame is answered through skb->dev
+    ("drivers/net/ethernet/qualcomm/rmnet/rmnet_map_data.c",
+     "\tpskb_pull(skb, packet_len);\n\n\treturn skbn;\n",
+     "\tskbn->dev = skb->dev;\n\tpskb_pull(skb, packet_len);\n\n\treturn skbn;\n",
+     "rmnet: skb->dev on split frames"),
+    # upstream 20054869770c: size is 32 bit here, so ALIGN() can wrap to 0 on arm64 too
+    ("net/qrtr/qrtr.c",
+     "\tif (len != ALIGN(size, 4) + hdrlen)\n",
+     "\tif (size > len || len != ALIGN(size, 4) + hdrlen)\n",
+     "qrtr: length overflow"),
+    # upstream 786439ad5876
+    ("drivers/rpmsg/qcom_glink_smem.c",
+     "\t\ttail -= pipe->native.length;\n\n\tlen = min_t(size_t, count, pipe->native.length - tail);\n\tif (len) {\n\t\tmemcpy_fromio(",
+     "\t\ttail -= pipe->native.length;\n\n"
+     "\t/* order the head read in glink_smem_rx_avail() before the payload read */\n\trmb();\n\n"
+     "\tlen = min_t(size_t, count, pipe->native.length - tail);\n\tif (len) {\n\t\tmemcpy_fromio(",
+     "glink smem: read barrier"),
+    # upstream acac7b5e0734
+    ("sound/core/pcm_native.c",
+     "\tif (runtime->status->state != SNDRV_PCM_STATE_PREPARED)\n\t\treturn -EBADFD;\n"
+     "\tif (substream->stream == SNDRV_PCM_STREAM_PLAYBACK &&\n\t    !substream->hw_no_buffer &&\n",
+     "\tif (runtime->status->state != SNDRV_PCM_STATE_PREPARED)\n\t\treturn -EBADFD;\n"
+     "\tif (atomic_read(&runtime->buffer_accessing) < 0)\n"
+     "\t\treturn -EBADFD; /* during hw_params, hw_free or prepare */\n"
+     "\tif (substream->stream == SNDRV_PCM_STREAM_PLAYBACK &&\n\t    !substream->hw_no_buffer &&\n",
+     "ALSA pcm: no start during prepare"),
+    # upstream 5ef5bc304f23: check the entry before reading it
+    ("fs/f2fs/xattr.c",
+     "\t\tconst struct xattr_handler *handler =\n\t\t\tf2fs_xattr_handler(entry->e_name_index);\n"
+     "\t\tconst char *prefix;\n\t\tsize_t prefix_len;\n\t\tsize_t size;\n",
+     "\t\tconst struct xattr_handler *handler;\n"
+     "\t\tconst char *prefix;\n\t\tsize_t prefix_len;\n\t\tsize_t size;\n",
+     "f2fs: listxattr bounds (1/2)"),
+    ("fs/f2fs/xattr.c",
+     "\t\tif (!handler || (handler->list && !handler->list(dentry)))\n",
+     "\t\thandler = f2fs_xattr_handler(entry->e_name_index);\n"
+     "\t\tif (!handler || (handler->list && !handler->list(dentry)))\n",
+     "f2fs: listxattr bounds (2/2)"),
+    # upstream cfcd0e49a178
+    ("fs/f2fs/inline.c",
+     "\t\t/*\n\t\t * We only need the disk_name and hash to move the dentry.\n",
+     "\t\tif (unlikely(le16_to_cpu(de->name_len) > F2FS_NAME_LEN ||\n"
+     "\t\t\t     bit_pos + GET_DENTRY_SLOTS(le16_to_cpu(de->name_len)) >\n"
+     "\t\t\t     d.max)) {\n\t\t\terr = -EFSCORRUPTED;\n\t\t\tgoto punch_dentry_pages;\n\t\t}\n\n"
+     "\t\t/*\n\t\t * We only need the disk_name and hash to move the dentry.\n",
+     "f2fs: inline name length"),
+    # upstream 846c499a6581
+    ("fs/f2fs/checkpoint.c",
+     "\t\tstruct f2fs_orphan_block *orphan_blk;\n\n\t\tpage = f2fs_get_meta_page(sbi, start_blk + i);\n",
+     "\t\tstruct f2fs_orphan_block *orphan_blk;\n\t\tunsigned int entry_count;\n\n"
+     "\t\tpage = f2fs_get_meta_page(sbi, start_blk + i);\n",
+     "f2fs: orphan count (1/2)"),
+    ("fs/f2fs/checkpoint.c",
+     "\t\tfor (j = 0; j < le32_to_cpu(orphan_blk->entry_count); j++) {\n",
+     "\t\tentry_count = le32_to_cpu(orphan_blk->entry_count);\n"
+     "\t\tif (entry_count > F2FS_ORPHANS_PER_BLOCK) {\n"
+     "\t\t\tf2fs_err(sbi, \"invalid orphan inode entry count %u\",\n\t\t\t\t entry_count);\n"
+     "\t\t\tset_sbi_flag(sbi, SBI_NEED_FSCK);\n\t\t\terr = -EFSCORRUPTED;\n"
+     "\t\t\tf2fs_put_page(page, 1);\n\t\t\tgoto out;\n\t\t}\n\n"
+     "\t\tfor (j = 0; j < entry_count; j++) {\n",
+     "f2fs: orphan count (2/2)"),
+    # upstream 19b4ed644d68
+    ("net/ipv6/ip6_fib.c", "\tlist_del(&w->lh);\n", "\tlist_del_init(&w->lh);\n", "ipv6 fib6 walker (1/2)"),
+    ("net/ipv6/ip6_fib.c",
+     "\treturn w->node && !(w->state == FWS_U && w->node == w->root);\n",
+     "\treturn w->node && !list_empty(&w->lh);\n", "ipv6 fib6 walker (2/2)"),
+    # upstream 00633c468382: these run from softirq; tasklist_lock is not softirq safe
+    ("fs/fcntl.c",
+     "\tread_lock(&tasklist_lock);\n\tdo_each_pid_task(pid, type, p) {\n\t\tsend_sigio_to_task(p, fown, fd, band, group);\n"
+     "\t} while_each_pid_task(pid, type, p);\n\tread_unlock(&tasklist_lock);\n",
+     "\trcu_read_lock();\n\tdo_each_pid_task(pid, type, p) {\n\t\tsend_sigio_to_task(p, fown, fd, band, group);\n"
+     "\t} while_each_pid_task(pid, type, p);\n\trcu_read_unlock();\n",
+     "fcntl: fasync lock order (sigio)"),
+    ("fs/fcntl.c",
+     "\tread_lock(&tasklist_lock);\n\tdo_each_pid_task(pid, type, p) {\n\t\tsend_sigurg_to_task(p, fown, group);\n"
+     "\t} while_each_pid_task(pid, type, p);\n\tread_unlock(&tasklist_lock);\n",
+     "\trcu_read_lock();\n\tdo_each_pid_task(pid, type, p) {\n\t\tsend_sigurg_to_task(p, fown, group);\n"
+     "\t} while_each_pid_task(pid, type, p);\n\trcu_read_unlock();\n",
+     "fcntl: fasync lock order (sigurg)"),
+    # led_access and trigger_lock must be usable before sysfs shows the LED (order as in 4.19)
+    ("drivers/leds/led-class.c",
+     "\tled_cdev->dev = device_create_with_groups(leds_class, parent, 0,\n"
+     "\t\t\t\tled_cdev, led_cdev->groups, \"%s\", name);\n"
+     "\tif (IS_ERR(led_cdev->dev))\n\t\treturn PTR_ERR(led_cdev->dev);\n",
+     "#ifdef CONFIG_LEDS_TRIGGERS\n\tinit_rwsem(&led_cdev->trigger_lock);\n#endif\n"
+     "\tmutex_init(&led_cdev->led_access);\n\tmutex_lock(&led_cdev->led_access);\n"
+     "\tled_cdev->dev = device_create_with_groups(leds_class, parent, 0,\n"
+     "\t\t\t\tled_cdev, led_cdev->groups, \"%s\", name);\n"
+     "\tif (IS_ERR(led_cdev->dev)) {\n\t\tmutex_unlock(&led_cdev->led_access);\n"
+     "\t\treturn PTR_ERR(led_cdev->dev);\n\t}\n",
+     "leds: locks before sysfs (1/4)"),
+    ("drivers/leds/led-class.c",
+     "\t\t\tdevice_unregister(led_cdev->dev);\n\t\t\treturn ret;\n",
+     "\t\t\tdevice_unregister(led_cdev->dev);\n\t\t\tmutex_unlock(&led_cdev->led_access);\n\t\t\treturn ret;\n",
+     "leds: locks before sysfs (2/4)"),
+    ("drivers/leds/led-class.c",
+     "\tled_cdev->work_flags = 0;\n#ifdef CONFIG_LEDS_TRIGGERS\n\tinit_rwsem(&led_cdev->trigger_lock);\n#endif\n",
+     "\tled_cdev->work_flags = 0;\n", "leds: locks before sysfs (3/4)"),
+    ("drivers/leds/led-class.c",
+     "\tmutex_init(&led_cdev->led_access);\n\t/* add to the list of leds */\n",
+     "\t/* add to the list of leds */\n", "leds: locks before sysfs (3b/4)"),
+    ("drivers/leds/led-class.c",
+     "\tled_trigger_set_default(led_cdev);\n#endif\n\n\tdev_dbg(parent, \"Registered led device: %s\\n\",\n",
+     "\tled_trigger_set_default(led_cdev);\n#endif\n\n\tmutex_unlock(&led_cdev->led_access);\n\n"
+     "\tdev_dbg(parent, \"Registered led device: %s\\n\",\n",
+     "leds: locks before sysfs (4/4)"),
+    # 4.14 form of upstream 5650c18d93a1 (tasklet instead of work)
+    ("drivers/usb/gadget/function/f_midi.c",
+     "\tif (!--midi->free_ref) {\n\t\tkfree(midi->id);\n",
+     "\tif (!--midi->free_ref) {\n\t\ttasklet_kill(&midi->tasklet);\n\t\tkfree(midi->id);\n",
+     "f_midi: stop the tasklet before freeing"),
+]
+
 GROUPS = {"v6": EDITS, "r1": R1_EDITS, "r4": R4_EDITS, "r1v9": R1_EDITS[:12],
-          "r6": R6_EDITS, "r7": R7_EDITS, "r9": R9_EDITS, "r10": R10_EDITS}
+          "r6": R6_EDITS, "r7": R7_EDITS, "r9": R9_EDITS, "r10": R10_EDITS,
+          "r11": R11_EDITS, "r12": R12_EDITS}
 
 
 def main():

@@ -1,0 +1,2 @@
+9eb4c63bec IPA QMI: fields shrunk to 16 bit while the encoder table still copies 32
+ce043fc724 icnss: renames the late-suspend hook only on the caller side, qcacld never registers it

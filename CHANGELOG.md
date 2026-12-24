@@ -1,5 +1,35 @@
 # Changelog
 
+## December 24 update
+
+**Fixed**
+- **Memory accounting.** Android 17's garbage collector uses `userfaultfd`. The kernel put each of its pages on
+  the memory lists before it knew which app owned them, so the counters drifted (3 GB on the test phone). Reclaim
+  then skipped some apps and took more from others. Pages now get their owner first. The bug came with
+  `userfaultfd` in the December 2026 build.
+- **Audio.** A sound lock was taken without blocking interrupts, which could hang a CPU.
+- **Crash log.** Times were wrong after the first sleep, and the watchdog's own messages were filtered out. The log
+  now also names the task on every CPU that stopped answering.
+- **CPU erratum.** The workaround for ARM erratum 1286807 was off. The big cores in this chip need it.
+- **Security and stability.** 126 fixes from Linux 4.19 CIP (August to November 2026), a set of 4.19 backports from
+  JDev09, and 11 more ported by hand: network, USB, sound, ext4, F2FS, FUSE, input, mobile data and LEDs.
+- **MGLRU.** Follow-up fixes: page table walkers no longer wait for each other, and memory that cannot satisfy a
+  request is skipped.
+- A sign error in the memory counters, the UFS version read, and a controller driver that freed a USB request
+  still in use.
+
+**Removed**
+- Two commits from an earlier update: a Wi-Fi suspend hook that never ran, and a mobile data change that shrank
+  message fields the driver still reads at full size.
+
+**Not changed**
+- KernelSU Next stays on the core that matches manager 3.4.2. SuSFS 2.4.0 and the NoMount driver are the same.
+- Charging cap, clocks, voltages and thermal limits.
+
+**Correction**
+- After a restart the kernel log is in `/sys/fs/pstore/dmesg-ramoops-0`. `console-ramoops-0` exists only after a
+  panic. Attach every file in that folder to an issue.
+
 ## December 22 update
 
 **Fixed**

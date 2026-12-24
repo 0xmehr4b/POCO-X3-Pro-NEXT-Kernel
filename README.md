@@ -56,7 +56,7 @@ its request open, so every suspend was cancelled. NEXT drops the request.
 
 <br>
 
-46 features in 7 groups. Tap a group to open it. A ✓ means it was seen working on
+50 features in 7 groups. Tap a group to open it. A ✓ means it was seen working on
 the test phone. The rest are in the build but were not tested one by one.
 
 <details open>
@@ -89,12 +89,13 @@ the test phone. The rest are in the build but were not tested one by one.
 </details>
 
 <details>
-<summary><b>Speed and memory</b> (9)</summary>
+<summary><b>Speed and memory</b> (10)</summary>
 <br>
 
 | Feature | What it does |
 |:--|:--|
 | **MGLRU** ✓ | A newer way for Linux to choose which memory to free. |
+| **Correct memory accounting** ✓ | Android 17's garbage collector made the kernel count app memory wrongly, by 3 GB on the test phone, so it freed memory from the wrong apps. Fixed. |
 | **Android 17 garbage collector** ✓ | `userfaultfd` is on, so Android runs its newer compacting collector. |
 | **One page per swap read** ✓ | zram reads only the page an app asked for, not eight. |
 | **zram compression** ✓ | LZ4, LZO, deflate and zstd. |
@@ -121,7 +122,7 @@ the test phone. The rest are in the build but were not tested one by one.
 </details>
 
 <details>
-<summary><b>Display, camera and hardware</b> (11)</summary>
+<summary><b>Display, camera and hardware</b> (12)</summary>
 <br>
 
 | Feature | What it does |
@@ -131,6 +132,7 @@ the test phone. The rest are in the build but were not tested one by one.
 | **High brightness mode** | The control that Xiaomi Parts uses on supported ROMs. |
 | **GPU driver fixes** | 13 GPU reset and fault fixes, plus a fault handler that could use a stale pointer and leak a reference. |
 | **Storage fixes** | Six UFS fixes for suspend, resume and error recovery. |
+| **Audio lock fix** | An interrupt at the wrong moment could hang a CPU while sound started or stopped. |
 | **USB fixes** | No deadlock when a device is unplugged while USB sleeps, and no race when the USB-C power role changes. |
 | **Camera fixes** | Corrects a random memory bandwidth request at camera start, face detection readiness and memory unmapping. |
 | **Wired headset buttons** | Button thresholds updated to the values crDroid uses on this phone. |
@@ -141,16 +143,18 @@ the test phone. The rest are in the build but were not tested one by one.
 </details>
 
 <details>
-<summary><b>Protection and recovery</b> (6)</summary>
+<summary><b>Protection and recovery</b> (8)</summary>
 <br>
 
 | Feature | What it does |
 |:--|:--|
+| **Security and stability fixes** | More than 130 fixes from maintained Linux branches, up to November 2026: network, USB, sound, ext4, F2FS and FUSE. |
+| **Cortex-A76 erratum fix** | The workaround for ARM erratum 1286807, which the big cores in this chip need, is on. |
 | **Shadow Call Stack** ✓ | Keeps return addresses in a separate place, so a memory bug cannot easily hijack the kernel. Hardened build only. |
 | **KFENCE** ✓ | Watches for memory bugs while the phone runs, without waking idle CPUs. |
 | **Zeroed stack memory** | New stack variables start at zero instead of leftover data. |
 | **Hardened memory handling** | Address randomisation, protected kernel memory, stack protector, hardened user copy and free lists. |
-| **Crash log** ✓ | The last 2 MB of kernel log survives a crash or reset, in `/sys/fs/pstore`/console-ramoops-0. |
+| **Crash log** ✓ | The last 2 MB of kernel log survives a crash or reset, in `/sys/fs/pstore`. |
 | **No crash screen** ✓ | After a kernel crash the phone restarts by itself instead of stopping at the crash screen. |
 
 </details>
@@ -176,9 +180,9 @@ the test phone. The rest are in the build but were not tested one by one.
 
 | Build | File | Choose it if |
 |:--|:--|:--|
-| **Standard** | `NEXT-vayu-20261221-standard.zip` | Recommended. This is the build running on the test phone. |
-| **Hardened** | `NEXT-vayu-20261221-hardened.zip` | Adds Shadow Call Stack. Not run on a phone in this release. |
-| **Clang 21** | `NEXT-vayu-20261221-clang21.zip` | The standard kernel built with AOSP clang 21. Not run on a phone yet. |
+| **Standard** | `NEXT-vayu-20261224-standard.zip` | Recommended. This is the build running on the test phone. |
+| **Hardened** | `NEXT-vayu-20261224-hardened.zip` | Adds Shadow Call Stack. Not run on a phone in this release. |
+| **Clang 21** | `NEXT-vayu-20261224-clang21.zip` | The standard kernel built with AOSP clang 21. Not run on a phone yet. |
 | Tune module | `NEXT-tune-module.zip` | Optional. See [Tune module](#tune-module). |
 
 Get them from [Releases](../../releases/latest), with `SHA256SUMS` to compare.
@@ -242,6 +246,9 @@ dmesg | grep -c wcd_spi_can_suspend
 cat /sys/kernel/mm/lru_gen/enabled
 # 0x0003
 
+cat /proc/sys/vm/stat_refresh; dmesg | grep -c "vmstat_refresh.*-"
+# 0
+
 cat /proc/sys/vm/page-cluster
 # 0
 
@@ -282,7 +289,7 @@ idle core. The effect is not measured yet. Remove it and reboot to undo.
 |:--|:--|
 | Manager says *Unsupported* | Install manager 3.4.2 |
 | Boot loop | Flash your `boot` and `dtbo` backup |
-| Phone restarted by itself | [Open an issue](../../issues/new/choose) with `/sys/fs/pstore/console-ramoops-0` |
+| Phone restarted by itself | [Open an issue](../../issues/new/choose) with every file in `/sys/fs/pstore` |
 | Anything else | [Open an issue](../../issues/new/choose) with `dmesg` and `logcat` |
 
 <br>
@@ -317,7 +324,7 @@ It was tested on Infinity-X 4.3 with Android 17. Other AOSP ROMs on the Android 
 <summary><b>Hardened or standard?</b></summary>
 <br>
 
-Choose standard: it is the build running on the test phone. Hardened adds Shadow Call Stack, which makes some memory attacks harder, but it was not run on a phone in this release.
+Choose standard. Hardened adds Shadow Call Stack, which makes some memory attacks harder, but it was not run on a phone in this release.
 
 </details>
 
@@ -325,7 +332,7 @@ Choose standard: it is the build running on the test phone. Hardened adds Shadow
 <summary><b>What if the phone crashes?</b></summary>
 <br>
 
-It restarts by itself. The last kernel log is then in /sys/fs/pstore/console-ramoops-0. Attach that file to an issue.
+It restarts by itself. The last kernel log is then in /sys/fs/pstore. Attach every file in that folder to an issue.
 
 </details>
 
@@ -357,7 +364,7 @@ Flash the boot and dtbo backup you made before installing, in recovery or with f
 <summary><b>Is it bug free?</b></summary>
 <br>
 
-No kernel is. Every kernel zip passes a simulated install before release, and the standard build runs on the test phone. Keep a backup.
+No kernel is. Every kernel zip passes a simulated install before release. Keep a backup.
 
 </details>
 

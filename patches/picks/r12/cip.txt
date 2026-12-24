@@ -1,0 +1,126 @@
+001 85b02278f0fa970491839efabc472074bd12d080 net: netlink: fix sending unassigned nsid after assigned one
+002 6e64aaffafd00e825ea1e0441f7781d051902b21 net: netlink: don't set nsid on local notifications
+003 53b21f048588f4788a9ff5b16eab77342c4edde1 ipv4: free net->ipv4.sysctl_local_reserved_ports after
+004 eb56e64f041398bc4136a5d9bb2a215ff588311e ipv6: exthdrs: refresh nh pointer after ipv6_hop_jumbo()
+005 2d74e479e38f2e4c61124cbb86f1351c5b87396b ipv6: validate extension header length before copying to cmsg
+006 5e5bf30911c0bf7b11d5cae0df8b463b5b9599ba usb: core: Fix SuperSpeed root hub wMaxPacketSize
+007 2e64686258fa7677636b011deb35c7082f14ea0c bpf: Free reuseport cBPF prog after RCU grace period.
+008 35113f016735a50a8b39eae8e26ec877697d1ce2 i2c: dev: prevent integer overflow in I2C_TIMEOUT ioctl
+009 ff21360ed0f81f7c05968594fe10a37fc0feabfc ipv4: restrict IPOPT_SSRR and IPOPT_LSRR options
+010 c8ad7645e95d657ca5d60b54af4b8263b08bda74 signal: clear JOBCTL_PENDING_MASK for caller in
+011 968f25f7dadb77a3423d8e8a321eb9475e591678 ext4: validate p_idx bounds in ext4_ext_correct_indexes
+012 167aee6803e2bf03a55962147338fd3fdbe3ca86 net: guard timestamp cmsgs to real error queue skbs
+013 3c1772d6da51aa4b0f7df84b41159cde6a536968 netfilter: x_tables: avoid leaking percpu counter pointers
+014 89f8c906c804a4b09ece6da17bd16e82f33e2d71 f2fs: fix UAF caused by decrementing sbi->nr_pages[] in
+015 3023ea791ffffea0bed7f4be70e82df76db21c11 net/packet: fix TOCTOU race on mmap'd vnet_hdr in
+016 4be03068477723134517cd5bff15b58ac7c102d4 ALSA: core: Fix potential data race at fasync handling
+017 cf4cd18b691310be3c81e6b4c01f46358c816781 tracepoint: balance regfunc() on func_add() failure in
+018 a93796c8a9c6dff51149ddddf8d162d0905825eb f2fs: fix incorrect file address mapping when inline inode is
+019 9293aead70aa3cee1cdf5ea0b4f4c7a9b401ceea lib/crypto: mpi: Fix integer underflow in
+020 dce82cba96beb9b336bf909a6b24d0bf1099d587 fuse: limit FUSE_NOTIFY_RETRIEVE to uptodate folios
+021 2c56485f205f01379ffeec3b791b2097696cd631 ext4: add bounds check for inline data length in
+022 9f7bc2faac194f0b0b38f357f0ad63e3db2fa63b f2fs: validate ACL entry sizes in f2fs_acl_from_disk()
+023 2234ca970d1cc73f96327a9ee4928658fca47723 xfrm: esp: restore combined single-frag length gate
+024 af9337918232c20a0b32d23dd18064df1ab86d37 netfilter: nf_log: validate MAC header was set before dumping
+025 85a1722c3d9138e0138f594007215b79597cb2d3 xfrm: defensively unhash xfrm_state lists in
+026 845e7c0983e4923619c20422e1b5331c98d905c6 usb: gadget: function: rndis: add length check to response
+027 a049881924dd9ef4728f36da05d417f313a56f4b usb: xhci: Fix sleep in atomic context in xhci_free_streams()
+028 107593015bb7ca1ce78a62b48286d63ea4c1b419 net: af_key: initialize alg_key_len for IPComp states
+029 79a2794948a7ade636f501d879a8c8408bd29ec1 ipv4: igmp: remove multicast group from hash table on device
+030 4f590db06867ea143d22fabc3a92467c54c55481 cpufreq: Fix hotplug-suspend race during reboot
+031 373aceefee19dd3fb037ce821979f98a5dae637b posix-cpu-timers: Fix pid refcount leak in do_cpu_nanosleep()
+032 c03a8d2895b100383ad583f9b63f015821f04d07 crypto: drbg - Fix returning success on failure in CTR_DRBG
+033 5ccdbd42701f416ece323f1dd0cb782b7c339a7f fuse: re-lock request before returning from fuse_ref_folio()
+034 7ae84bed9dde6641d07cdf4b7b4941ef42afc0ba ext4: fix LOGFLUSH shutdown ordering to allow ordered-mode
+035 b4d7a681d347b98ace2bc9f1be857d691edb5279 KEYS: Use acquire when reading state in keyring search
+036 06585934ac809ab4d440e973d384507ad44010a9 bpf: Fix stack slot index in nospec checks
+037 e29fa6d3274b047a86f3aacbc509e79c06d0312e ipv6: fix error handling in disable_ipv6 sysctl
+038 bef9ebff63a9198783faa6c79d6192aa71f39a39 ipv6: fix error handling in ignore_routes_with_linkdown
+039 83d813d554f2fcb91d9d3738c35b90bea631f1c2 ipv6: fix error handling in forwarding sysctl
+040 bca086c4229e19fca244ff84cd025445bd090c26 ipv6: fix error handling in disable_policy sysctl
+041 e4140b22695f88aab45f6108eff5644f1712e157 netfilter: xt_u32: reject invalid shift counts
+042 e62354ad65d4b24870fc2c9754ac0c6a0eefe2da netfilter: nf_conntrack_irc: fix parse_dcc() off-by-one OOB
+043 1e1b6dcc48995143fe4f74b912dc046b554f933d netfilter: nf_conntrack_reasm: guard mac_header adjustment
+044 12f5a626603c61fd7998c2c8ade7bcc94b7dc400 cpu: hotplug: Preserve per instance callback errors
+045 cf72c0758e18351559d3fc6dac4ef140b6b89f51 proc: use generic setattr() for /proc/$PID/net
+046 68e19e63db70d431b6b8a9da98f438cc2abd305d cpu: hotplug: Bound hotplug states sysfs output
+047 35107ccc496d5bf18f0ff3915843e2f10b5a5568 usb: gadget: uvc: clamp SEND_RESPONSE length to the response
+048 76f6d9d0d51a0a94918a6fbbae3f5c0aaf63ec09 net/packet: avoid fanout hook re-registration after
+049 b66bc0d79812ab7d43905b40d6dd08caf8037eed ipv4: icmp: fill flow parameters in icmp_route_lookup decoy
+050 e23caba3fe2e983242dfceb0edfa839311b49110 net: qrtr: restrict socket creation to the initial network
+051 6e4f8efb01c41efca71e313ffd2a2d743868afe1 assoc_array: trim the final shortcut word using the current
+052 3695b83de670bd6269273fcb11cc13b42a5755da netfilter: xt_hashlimit: validate hashtable supports
+053 9b2a7b12517d15d9d3df6347b6d5912a6994c583 pinctrl: devicetree: don't free uninitialized dev_name on
+054 05a985ec0ca485f379a3a63c9ce5a3cc2033a205 audit: fix potential integer overflow in audit_log_n_string()
+055 3f5b9e23fb67f35b0bd60d1837bfc6c585dbc054 ALSA: usb-audio: fix OOB write in snd_usbmidi_akai_output()
+056 6ec4d1f3e9dadff9ae0273f3c3e814f3fb2c6227 ALSA: usb-audio: Fix DMA buffer out-of-bounds write when
+057 7b3f12b6d360c1565c03b9e2af7d78c426e1fd54 ALSA: usb-audio: Clamp frame size in implicit-feedback mode
+058 3f19f95d28ab0e72ac23749694ec01975d6f6980 tracing: Check return value of __register_event() in
+059 3ef6f9d1b96998ab78b83a9504944b9c666bc7b9 udp: fix potential use-after-free in tunnel segmentation
+060 bb8e773659cc9c0597e8387623317ffd68cbb145 Input: evdev - sanitize event type index when fetching event
+061 440a1fd6a508b41e7b427f548ba70216ca9d6f81 ALSA: usb-audio: fix OOB write on Type II inbound URBs
+062 1516582b407a5d8e6f9c7866e3b1d15480ed4166 usb: gadget: f_ncm: Use unsigned int for ndp_index
+063 4e784ab2d8b64af5bf765268d2fe4386409ab28e ipv6: fix Route Information option length validation
+064 0a8c73b074c95b523222abcf4384913616177972 taskstats: fill_stats_for_tgid: use for_each_thread()
+065 62a0a4d1f76d45c3e1ccc01ba57acccc576594f6 taskstats: retain dead thread stats in TGID queries
+066 4442cbd82acee7cfdca4635a4a983fecdb214eb5 ipv6: fib6: fix NULL deref in fib6_walk_continue() on
+067 2daf3561792a84f495f4999037731b3eb4a04ad0 futex: Prevent robust futex exit race some more
+068 4ec0869471bb46244ff482250849934fae365ce4 writeback: fix race between cgroup_writeback_umount() and
+069 2aa39f0260d82090c652af498f7cad551e7713b7 ipv6: mcast: Fix potential UAF in MLD delayed work
+070 7076636702a5dff9dd7b762cb2b10652edb9992a ext4: clear error before retrying inode xattr space fallback
+071 81c5403f1c6443956247eb16b0ff774c7408e458 ipv4: reject undersized MTUs in ip_do_fragment()
+072 136a76b0ebdb8b3961457455727e95f1e4baf053 xfrm: fix sk_dst_cache double-free in xfrm_user_policy()
+073 2ec4544512e3deabc4ad475a1089b8e147836dcd HID: core: fix number/pointer type confusion on long items
+074 d3eff6afa45727418f4b8890127167cb01ba6f7b inet: frags: strip GSO state from fragments before reassembly
+075 15ad624c3f85e0a785bce3ba8ffd2fd9d10d9899 ipv4: igmp: Fix potential UAF in igmp_gq_start_timer()
+076 1eb82465892cac8cc73622f44228e7fdaaa97dba xfrm: fix xfrm_state_construct() auth-trunc leak
+077 41137e621b93f9562891d5e720b0a2187d7e68b1 usb: core: Add lock to usb_wakeup_notification()
+078 7f7ed339a6a1e1cdcc58fcf49b0ff6e1f426f57e ALSA: usb-audio: fix OOB write in
+079 010009a126bddde74de4c10dfea70badb67e9b41 usb: usbfs: fix use-after-free of usb_device in
+080 4ca2be1efb3de640d21cd45955b0d6a943b196cb of: fix out-of-bounds read in of_alias_scan() stem parser
+081 12806e591087b7b75004a8c0a3b49c451f4434f9 usb: gadget: u_audio: Fix use-after-free on sound card
+082 7c63bf28b24b6213cc8b99d27c65761016564eba net: skbuff: don't touch shared zerocopy state in
+083 677e324d47b92bf78d7eb294cdf94bcf48e9b628 net: skbuff: don't skb_tx_error() the source skb in
+084 5c369fa5d81536eef85ca60cfbc6d6a6911c2ccb f2fs: reject overlapping move range after len expansion
+085 2c6e1070f4b9f7c9df561f573a9a8d51ca661113 net: af_key: zero aligned sockaddr tail in PF_KEY exports
+086 f8d317ca1f5d6f938bb08e8801ce7b77afd372f0 HID: core: quiesce input in hid_hw_stop() to prevent
+087 16e8bc341568ca8591b836ad7957fe4769035c23 usb: gadget: configfs: fix out-of-bounds read of qw_sign
+088 6357daafc6dddf4434b3eceba5f2a1aa5f7b82f6 ext4: skip extra isize expansion during mount to prevent
+089 901205eb0af74898e5859802362e3e4775f1c9b4 clk: qcom: Return expected ENOMEM error on dynamic allocation
+090 b63b4bfc8ded82d39ec484a15febcdabf9014e7d ASoC: dapm: Fix off-by-one check on the second enum channel
+091 2905eabe284f5975a8492ea7c2ecaec8d96f072c tcp: fix corruption of urgent data on multi-segment
+092 ad30fb8cd675c72ead10493f9216824be5abb7f4 usb: core: hcd: fix possible deadlock in rh control transfers
+093 e78d9fb2d2d6b7e2cbe85ac241e8b6a08e7afedc ipv6: addrconf: fix temp address generation after prefix
+094 c84ebb68973e7c0ab167cb2c75139b64b1861ff2 xhci: Prevent queuing new commands if xhci is inaccessible
+095 1ac31a6031eba0e5d28abb1a9d6e2d9b99f27d4a netfilter: nf_conntrack: use get_unaligned_be32() in
+096 8f80e30b99b0490923d0f69e25483ed6d9cee8d3 fuse: set ff->flock only on success
+097 e8772aaa6b189c36dbfd8a720db0bb2972ce7cac ipv6: sr: restore network header before routing and
+098 6e9f7fb56a65b71ac3bd0a70bf2385428636cabc af_packet: Don't cast tpacket_hdr.tp_len to int in
+099 620b501be4dc2b8526bdbd1723233d87339d541c netfilter: nfnetlink_log: cope with concurrent instance
+100 fe27aa3888e2d9f9c52bfad97106667b50787cfa netfilter: ip6_tables: set F_PROTO when proto value is
+101 dd020dbeef22e3cb2765459a4c145d354da5887e wifi: cfg80211: only group hidden BSSes with beacon entries
+102 922bc7d76ebb416d4b8bab024a645dd9f5f215fe keys: fix lost wakeup when reaping a dead key type
+103 807a7a7675b754d80a89d2fab84a5e608b39f88e ALSA: pcm: set timer->private_data before registering the PCM
+104 60e279eefc0580a57091e5acd9fcc3602a403b03 tcp: Don't call skb_clone_and_charge_r() for close()d
+105 0d32f3abca1156d9c9272399390d2db24a82f966 tcp: exclude old ACKs from tcp fast path
+106 23767503a5f6d36e888a27683233170156a7b94a ipv6: xfrm: use full sockets in local error paths
+107 0bc19b3784749940b59322664d52ddc173be8652 Input: evdev - zero absinfo before partial copy in EVIOCSABS
+108 56b7d710aaf6ada90e7f6ad59e84c224b4576914 Input: zero ff_effect before compat copy in
+109 4300864222750e850bdf34677dcae8fa6ec5c833 HID: logitech-hidpp: fix race condition when accessing stale
+110 8cf30b2d467028c7861bdc86ef288a7eb7e1f6af bpf: Fix bpf_skb_change_tail wrt csum partial skbs
+111 e2804ae2725e4a546b2f5adb8c3cf7e05de1462b netfilter: nfnetlink_queue: nfqnl_instance GFP_ATOMIC ->
+112 e050fd5584014b3f7e64dc78b1d38ff867adfa57 netfilter: nfnetlink_queue: hold nfnl mutex in event notifier
+113 4e17f412172e0b534341db05e410e8e43cc36640 workqueue: Fix NULL current_pwq deref in flush dependency
+114 f1b66143f52df8b8053624b905dd8f72080591db netfilter: ip6t_rpfilter: reject routes without inet6_dev
+115 385c8e58c09acbbf5de05aa7cbaebabd46a0f0e5 packet: synchronize pressure clearing with ring
+116 b782e4da3e53c988aee41b7840a84d5cacc796d7 inet: frags: publish queues before arming timer
+117 ec1eb3317c4ea8e4dc1435c5b6048c3ba49c46da ipv6: mcast: Fix use-after-free when processing MLD queries
+118 a20e4bc495f6151466c238cab9c5cb678a1d7bb4 scsi: core: Fill in DMA padding bytes in
+119 adf5fb3f171cb2ae948eb88106393ca88123c6b7 xhci: fix lost bounce buffers on TDs spanning several ring
+120 0bc3f45a013fd63ea2d4a28c69462217a6a8aa12 tcp: clear sock_ops cb flags before force-closing a child
+121 3c0b66b19b600a0f054f412df44e1b662e7e84d6 xfrm6: fix out-of-bounds write in xfrm6_input_addr() when
+122 4a77f6e8a8ae08f543a8b867b04249186dae0547 cpufreq: initialize policy rwsem before sysfs publication
+123 3d98ec11413a18c3e21f6e97b8353eda10eeb4d1 ipv4: fib: bound automatic table ID allocation
+124 c6632ce1b3721b5d65d89592fc8f82009c7186fc i2c: smbus: reject oversized block transfers in the common
+125 67ef87ff85a57f421550e2a1060d1a9f0c4752d9 af_packet: fix integer overflow in prb_calc_retire_blk_tmo()
+126 69c4a5f195a78ae8347e92b3d9bbe539f116f405 ipv4: free inet_opt and ireq_opt after an RCU grace period

@@ -1,0 +1,239 @@
+From a6378b118e21bb5bc0d06ed59a6d7b9686917379 Mon Sep 17 00:00:00 2001
+From: JDev09 <jdev09@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 01:48:27 -0400
+Subject: [PATCH] vayu: backport more post-4.14-EOL security fixes from 4.19.y
+
+Backport additional security fixes from linux-4.19.y, adapted to this
+4.14 tree (some were already partially present in the base):
+
+- ext4: fix slab-use-after-free in ext4_split_extent_at() (393a46f60ea4)
+- kobject_uevent: fix OOB access within zap_modalias_env() (81a15d28f32a)
+- ipv6: fix data races around sk->sk_prot in inet_dgram_connect()
+  (fda6d62642a9, remaining hunk)
+- ipv6: prevent possible NULL dereference in rt6_probe() (f0cda984e4e6)
+- tcp: use refcount_inc_not_zero() in tcp_twsk_unique() (84546cc1aeeb)
+- net: qualcomm: rmnet: fix global OOB in rmnet_policy (093dab655808)
+- fix bitmap corruption on close_range() with CLOSE_RANGE_UNSHARE
+  (ee501f827f3d)
+---
+ .../ethernet/qualcomm/rmnet/rmnet_config.c    |  2 +-
+ fs/ext4/extents.c                             |  1 +
+ fs/file.c                                     | 31 +++++++++----------
+ include/linux/bitmap.h                        | 13 ++++++++
+ lib/kobject_uevent.c                          | 24 +++++++++++---
+ net/ipv4/af_inet.c                            |  2 +-
+ net/ipv4/tcp_ipv4.c                           |  7 ++++-
+ net/ipv6/route.c                              |  2 ++
+ 8 files changed, 58 insertions(+), 24 deletions(-)
+
+diff --git a/drivers/net/ethernet/qualcomm/rmnet/rmnet_config.c b/drivers/net/ethernet/qualcomm/rmnet/rmnet_config.c
+index 99d66239907d..673ad446290c 100644
+--- a/drivers/net/ethernet/qualcomm/rmnet/rmnet_config.c
++++ b/drivers/net/ethernet/qualcomm/rmnet/rmnet_config.c
+@@ -484,7 +484,7 @@ static int rmnet_fill_info(struct sk_buff *skb, const struct net_device *dev)
+ 
+ struct rtnl_link_ops rmnet_link_ops __read_mostly = {
+ 	.kind		= "rmnet",
+-	.maxtype	= __IFLA_RMNET_EXT_MAX,
++	.maxtype	= __IFLA_RMNET_EXT_MAX - 1,
+ 	.priv_size	= sizeof(struct rmnet_priv),
+ 	.setup		= rmnet_vnd_setup,
+ 	.validate	= rmnet_rtnl_validate,
+diff --git a/fs/ext4/extents.c b/fs/ext4/extents.c
+index 575a3480de4a..254a1a8f163b 100644
+--- a/fs/ext4/extents.c
++++ b/fs/ext4/extents.c
+@@ -3318,6 +3318,7 @@ static int ext4_split_extent_at(handle_t *handle,
+ 	}
+ 	depth = ext_depth(inode);
+ 	ex = path[depth].p_ext;
++	*ppath = path;
+ 
+ 	if (EXT4_EXT_MAY_ZEROOUT & split_flag) {
+ 		if (split_flag & (EXT4_EXT_DATA_VALID1|EXT4_EXT_DATA_VALID2)) {
+diff --git a/fs/file.c b/fs/file.c
+index f4fd6ba567b0..5b79f6848d9b 100644
+--- a/fs/file.c
++++ b/fs/file.c
+@@ -19,6 +19,7 @@
+ #include <linux/vmalloc.h>
+ #include <linux/file.h>
+ #include <linux/fdtable.h>
++#include <linux/bitmap.h>
+ #include <linux/bitops.h>
+ #include <linux/interrupt.h>
+ #include <linux/spinlock.h>
+@@ -48,27 +49,23 @@ static void free_fdtable_rcu(struct rcu_head *rcu)
+ #define BITBIT_NR(nr)	BITS_TO_LONGS(BITS_TO_LONGS(nr))
+ #define BITBIT_SIZE(nr)	(BITBIT_NR(nr) * sizeof(long))
+ 
++#define fdt_words(fdt) ((fdt)->max_fds / BITS_PER_LONG) // words in ->open_fds
+ /*
+  * Copy 'count' fd bits from the old table to the new table and clear the extra
+  * space if any.  This does not copy the file pointers.  Called with the files
+  * spinlock held for write.
+  */
+-static void copy_fd_bitmaps(struct fdtable *nfdt, struct fdtable *ofdt,
+-			    unsigned int count)
++static inline void copy_fd_bitmaps(struct fdtable *nfdt, struct fdtable *ofdt,
++			    unsigned int copy_words)
+ {
+-	unsigned int cpy, set;
+-
+-	cpy = count / BITS_PER_BYTE;
+-	set = (nfdt->max_fds - count) / BITS_PER_BYTE;
+-	memcpy(nfdt->open_fds, ofdt->open_fds, cpy);
+-	memset((char *)nfdt->open_fds + cpy, 0, set);
+-	memcpy(nfdt->close_on_exec, ofdt->close_on_exec, cpy);
+-	memset((char *)nfdt->close_on_exec + cpy, 0, set);
+-
+-	cpy = BITBIT_SIZE(count);
+-	set = BITBIT_SIZE(nfdt->max_fds) - cpy;
+-	memcpy(nfdt->full_fds_bits, ofdt->full_fds_bits, cpy);
+-	memset((char *)nfdt->full_fds_bits + cpy, 0, set);
++	unsigned int nwords = fdt_words(nfdt);
++
++	bitmap_copy_and_extend(nfdt->open_fds, ofdt->open_fds,
++			copy_words * BITS_PER_LONG, nwords * BITS_PER_LONG);
++	bitmap_copy_and_extend(nfdt->close_on_exec, ofdt->close_on_exec,
++			copy_words * BITS_PER_LONG, nwords * BITS_PER_LONG);
++	bitmap_copy_and_extend(nfdt->full_fds_bits, ofdt->full_fds_bits,
++			copy_words, nwords);
+ }
+ 
+ /*
+@@ -86,7 +83,7 @@ static void copy_fdtable(struct fdtable *nfdt, struct fdtable *ofdt)
+ 	memcpy(nfdt->fd, ofdt->fd, cpy);
+ 	memset((char *)nfdt->fd + cpy, 0, set);
+ 
+-	copy_fd_bitmaps(nfdt, ofdt, ofdt->max_fds);
++	copy_fd_bitmaps(nfdt, ofdt, fdt_words(ofdt));
+ }
+ 
+ /*
+@@ -358,7 +355,7 @@ struct files_struct *dup_fd(struct files_struct *oldf, struct fd_range *punch_ho
+ 		open_files = sane_fdtable_size(old_fdt, punch_hole);
+ 	}
+ 
+-	copy_fd_bitmaps(new_fdt, old_fdt, open_files);
++	copy_fd_bitmaps(new_fdt, old_fdt, open_files / BITS_PER_LONG);
+ 
+ 	old_fds = old_fdt->fd;
+ 	new_fds = new_fdt->fd;
+diff --git a/include/linux/bitmap.h b/include/linux/bitmap.h
+index a8a478bf3d2c..60132d980161 100644
+--- a/include/linux/bitmap.h
++++ b/include/linux/bitmap.h
+@@ -238,6 +238,19 @@ static inline void bitmap_copy(unsigned long *dst, const unsigned long *src,
+ 	}
+ }
+ 
++static inline void bitmap_copy_and_extend(unsigned long *to,
++					  const unsigned long *from,
++					  unsigned int count, unsigned int size)
++{
++	unsigned int copy = BITS_TO_LONGS(count);
++	unsigned int total = BITS_TO_LONGS(size);
++
++	memcpy(to, from, copy * sizeof(long));
++	if (count % BITS_PER_LONG)
++		to[copy - 1] &= BITMAP_LAST_WORD_MASK(count);
++	memset(to + copy, 0, (total - copy) * sizeof(long));
++}
++
+ static inline int bitmap_and(unsigned long *dst, const unsigned long *src1,
+ 			const unsigned long *src2, unsigned int nbits)
+ {
+diff --git a/lib/kobject_uevent.c b/lib/kobject_uevent.c
+index da602353b317..325524dfba68 100644
+--- a/lib/kobject_uevent.c
++++ b/lib/kobject_uevent.c
+@@ -298,7 +298,8 @@ static void cleanup_uevent_env(struct subprocess_info *info)
+ static void zap_modalias_env(struct kobj_uevent_env *env)
+ {
+ 	static const char modalias_prefix[] = "MODALIAS=";
+-	int i;
++	size_t len;
++	int i, j;
+ 
+ 	for (i = 0; i < env->envp_idx;) {
+ 		if (strncmp(env->envp[i], modalias_prefix,
+@@ -307,11 +308,26 @@ static void zap_modalias_env(struct kobj_uevent_env *env)
+ 			continue;
+ 		}
+ 
+-		if (i != env->envp_idx - 1)
+-			memmove(&env->envp[i], &env->envp[i + 1],
+-				sizeof(env->envp[i]) * env->envp_idx - 1);
++		len = strlen(env->envp[i]) + 1;
++
++		if (i != env->envp_idx - 1) {
++			/*
++			 * @env->envp[] contains pointers to @env->buf[]
++			 * with @env->buflen chars, and we are removing
++			 * variable MODALIAS here pointed by @env->envp[i]
++			 * with length @len. Move the remaining strings
++			 * backwards by @len and fix up the pointers.
++			 */
++			memmove(env->envp[i], env->envp[i + 1],
++				env->buflen -
++				(env->envp[i + 1] - env->envp[0]));
++
++			for (j = i; j < env->envp_idx - 1; j++)
++				env->envp[j] = env->envp[j + 1] - len;
++		}
+ 
+ 		env->envp_idx--;
++		env->buflen -= len;
+ 	}
+ }
+ 
+diff --git a/net/ipv4/af_inet.c b/net/ipv4/af_inet.c
+index e67812e011cf..ea9209bfbf27 100644
+--- a/net/ipv4/af_inet.c
++++ b/net/ipv4/af_inet.c
+@@ -571,7 +571,7 @@ int inet_dgram_connect(struct socket *sock, struct sockaddr *uaddr,
+ 		return prot->disconnect(sk, flags);
+ 
+ 	if (BPF_CGROUP_PRE_CONNECT_ENABLED(sk)) {
+-		err = sk->sk_prot->pre_connect(sk, uaddr, addr_len);
++		err = prot->pre_connect(sk, uaddr, addr_len);
+ 		if (err)
+ 			return err;
+ 	}
+diff --git a/net/ipv4/tcp_ipv4.c b/net/ipv4/tcp_ipv4.c
+index 8ab4ecc8b682..2f3db2b22afa 100644
+--- a/net/ipv4/tcp_ipv4.c
++++ b/net/ipv4/tcp_ipv4.c
+@@ -126,12 +126,17 @@ int tcp_twsk_unique(struct sock *sk, struct sock *sktw, void *twp)
+ 	if (tcptw->tw_ts_recent_stamp &&
+ 	    (!twp || (sock_net(sk)->ipv4.sysctl_tcp_tw_reuse &&
+ 			     get_seconds() - tcptw->tw_ts_recent_stamp > 1))) {
++		/* inet_twsk_hashdance() sets sk_refcnt after putting twsk
++		 * and releasing the bucket lock.
++		 */
++		if (unlikely(!refcount_inc_not_zero(&sktw->sk_refcnt)))
++			return 0;
++
+ 		tp->write_seq = tcptw->tw_snd_nxt + 65535 + 2;
+ 		if (tp->write_seq == 0)
+ 			tp->write_seq = 1;
+ 		tp->rx_opt.ts_recent	   = tcptw->tw_ts_recent;
+ 		tp->rx_opt.ts_recent_stamp = tcptw->tw_ts_recent_stamp;
+-		sock_hold(sktw);
+ 		return 1;
+ 	}
+ 
+diff --git a/net/ipv6/route.c b/net/ipv6/route.c
+index 5b4294c3d594..1b95950dea48 100644
+--- a/net/ipv6/route.c
++++ b/net/ipv6/route.c
+@@ -536,6 +536,8 @@ static void rt6_probe(struct fib6_info *rt)
+ 	dev = rt->fib6_nh.nh_dev;
+ 	rcu_read_lock_bh();
+ 	idev = __in6_dev_get(dev);
++	if (!idev)
++		goto out;
+ 	neigh = __ipv6_neigh_lookup_noref(dev, nh_gw);
+ 	if (neigh) {
+ 		if (neigh->nud_state & NUD_VALID)

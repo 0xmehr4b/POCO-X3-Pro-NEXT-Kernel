@@ -1,0 +1,522 @@
+diff --git a/fs/exec.c b/fs/exec.c
+index f43e8d3..82c0395 100644
+--- a/fs/exec.c
++++ b/fs/exec.c
+@@ -1030,7 +1030,6 @@ static int exec_mmap(struct mm_struct *mm)
+ 	active_mm = tsk->active_mm;
+ 	tsk->active_mm = mm;
+ 	tsk->mm = mm;
+-	lru_gen_add_mm(mm);
+ 	/*
+ 	 * This prevents preemption while active_mm is being loaded and
+ 	 * it and mm are being updated, which could cause problems for
+@@ -1043,6 +1042,7 @@ static int exec_mmap(struct mm_struct *mm)
+ 	activate_mm(active_mm, mm);
+ 	if (IS_ENABLED(CONFIG_ARCH_WANT_IRQS_OFF_ACTIVATE_MM))
+ 		local_irq_enable();
++	lru_gen_add_mm(mm);
+ 	lru_gen_use_mm(mm);
+ 	tsk->mm->vmacache_seqnum = 0;
+ 	vmacache_flush(tsk);
+diff --git a/include/linux/mm_inline.h b/include/linux/mm_inline.h
+index 0739dea..2fa26e8 100644
+--- a/include/linux/mm_inline.h
++++ b/include/linux/mm_inline.h
+@@ -4,6 +4,7 @@
+ 
+ #include <linux/huge_mm.h>
+ #include <linux/swap.h>
++#include <linux/bitops.h>
+ 
+ /**
+  * page_is_file_cache - should the page be on a file LRU or anon LRU?
+@@ -127,6 +128,11 @@ static inline int lru_tier_from_refs(int refs)
+ 	return order_base_2(refs + 1);
+ }
+ 
++static inline void page_clear_lru_refs(struct page *page)
++{
++	set_mask_bits(&page->flags, LRU_REFS_MASK | LRU_REFS_FLAGS, 0);
++}
++
+ static inline bool lru_gen_is_active(struct lruvec *lruvec, int gen)
+ {
+ 	unsigned long max_seq = lruvec->lrugen.max_seq;
+@@ -187,6 +193,7 @@ static inline bool lru_gen_add_page(struct lruvec *lruvec, struct page *page, bo
+ {
+ 	int gen;
+ 	unsigned long old_flags, new_flags;
++	unsigned long mask;
+ 	int type = page_is_file_cache(page);
+ 	int zone = page_zonenum(page);
+ 	struct lru_gen_struct *lrugen = &lruvec->lrugen;
+@@ -215,7 +222,14 @@ static inline bool lru_gen_add_page(struct lruvec *lruvec, struct page *page, bo
+ 		VM_BUG_ON_PAGE(new_flags & LRU_GEN_MASK, page);
+ 
+ 		/* see the comment on MIN_NR_GENS */
+-		new_flags &= ~(LRU_GEN_MASK | BIT(PG_active));
++		mask = LRU_GEN_MASK;
++		/*
++		 * Don't clear PG_workingset here because it can affect PSI
++		 * accounting if the activation is due to workingset refault.
++		 */
++		if (PageActive(page))
++			mask |= LRU_REFS_MASK | BIT(PG_referenced) | BIT(PG_active);
++		new_flags &= ~mask;
+ 		new_flags |= (gen + 1UL) << LRU_GEN_PGOFF;
+ 	} while (cmpxchg(&page->flags, old_flags, new_flags) != old_flags);
+ 
+diff --git a/include/linux/mmzone.h b/include/linux/mmzone.h
+index 87afab8..2ac4bab 100644
+--- a/include/linux/mmzone.h
++++ b/include/linux/mmzone.h
+@@ -378,18 +378,14 @@ enum {
+ struct lru_gen_mm_state {
+ 	/* set to max_seq after each iteration */
+ 	unsigned long seq;
+-	/* where the current iteration starts (inclusive) */
++	/* where the current iteration continues after */
+ 	struct list_head *head;
+-	/* where the last iteration ends (exclusive) */
++	/* where the last iteration ended before */
+ 	struct list_head *tail;
+-	/* to wait for the last page table walker to finish */
+-	struct wait_queue_head wait;
+ 	/* Bloom filters flip after each iteration */
+ 	unsigned long *filters[NR_BLOOM_FILTERS];
+ 	/* the mm stats for debugging */
+ 	unsigned long stats[NR_HIST_GENS][NR_MM_STATS];
+-	/* the number of concurrent page table walkers */
+-	int nr_walkers;
+ };
+ 
+ struct lru_gen_mm_walk {
+diff --git a/mm/vmscan.c b/mm/vmscan.c
+index 6c9bae2..684d280 100644
+--- a/mm/vmscan.c
++++ b/mm/vmscan.c
+@@ -2761,15 +2761,13 @@ void lru_gen_del_mm(struct mm_struct *mm)
+ 		if (!lruvec)
+ 			continue;
+ 
++		/* where the current iteration continues after */
++		if (lruvec->mm_state.head == &mm->lru_gen.list)
++			lruvec->mm_state.head = lruvec->mm_state.head->prev;
++
++		/* where the last iteration ended before */
+ 		if (lruvec->mm_state.tail == &mm->lru_gen.list)
+ 			lruvec->mm_state.tail = lruvec->mm_state.tail->next;
+-
+-		if (lruvec->mm_state.head != &mm->lru_gen.list)
+-			continue;
+-
+-		lruvec->mm_state.head = lruvec->mm_state.head->next;
+-		if (lruvec->mm_state.head == &mm_list->fifo)
+-			WRITE_ONCE(lruvec->mm_state.seq, lruvec->mm_state.seq + 1);
+ 	}
+ 
+ 	list_del_init(&mm->lru_gen.list);
+@@ -2955,73 +2953,54 @@ static bool iterate_mm_list(struct lruvec *lruvec, struct lru_gen_mm_walk *walk,
+ 			    struct mm_struct **iter)
+ {
+ 	bool first = false;
+-	bool last = true;
++	bool last = false;
+ 	struct mm_struct *mm = NULL;
+ 	struct mem_cgroup *memcg = lruvec_memcg(lruvec);
+ 	struct lru_gen_mm_list *mm_list = get_mm_list(memcg);
+ 	struct lru_gen_mm_state *mm_state = &lruvec->mm_state;
+ 
+ 	/*
+-	 * There are four interesting cases for this page table walker:
+-	 * 1. It tries to start a new iteration of mm_list with a stale max_seq;
+-	 *    there is nothing to be done.
+-	 * 2. It's the first of the current generation, and it needs to reset
+-	 *    the Bloom filter for the next generation.
+-	 * 3. It reaches the end of mm_list, and it needs to increment
+-	 *    mm_state->seq; the iteration is done.
+-	 * 4. It's the last of the current generation, and it needs to reset the
+-	 *    mm stats counters for the next generation.
++	 * mm_state->seq is incremented after each iteration of mm_list. There
++	 * are three interesting cases for this page table walker:
++	 * 1. It tries to start a new iteration with a stale max_seq: there is
++	 *    nothing left to do.
++	 * 2. It started the next iteration: it needs to reset the Bloom filter
++	 *    so that a fresh set of PTE tables can be recorded.
++	 * 3. It ended the current iteration: it needs to reset the mm stats
++	 *    counters and tell its caller to increment max_seq.
+ 	 */
+-	if (*iter)
+-		mmput_async(*iter);
+-	else if (walk->max_seq <= READ_ONCE(mm_state->seq))
+-		return false;
+-
+ 	spin_lock(&mm_list->lock);
+ 
+-	VM_BUG_ON(mm_state->seq + 1 < walk->max_seq);
+-	VM_BUG_ON(*iter && mm_state->seq > walk->max_seq);
+-	VM_BUG_ON(*iter && !mm_state->nr_walkers);
++	VM_WARN_ON_ONCE(mm_state->seq + 1 < walk->max_seq);
+ 
+-	if (walk->max_seq <= mm_state->seq) {
+-		if (!*iter)
+-			last = false;
++	if (walk->max_seq <= mm_state->seq)
+ 		goto done;
+-	}
+ 
+-	if (!mm_state->nr_walkers) {
+-		VM_BUG_ON(mm_state->head && mm_state->head != &mm_list->fifo);
++	if (!mm_state->head)
++		mm_state->head = &mm_list->fifo;
+ 
+-		mm_state->head = mm_list->fifo.next;
++	if (mm_state->head == &mm_list->fifo)
+ 		first = true;
+-	}
+-
+-	while (!mm && mm_state->head != &mm_list->fifo) {
+-		mm = list_entry(mm_state->head, struct mm_struct, lru_gen.list);
+ 
++	do {
+ 		mm_state->head = mm_state->head->next;
++		if (mm_state->head == &mm_list->fifo) {
++			WRITE_ONCE(mm_state->seq, mm_state->seq + 1);
++			last = true;
++			break;
++		}
+ 
+-		/* full scan for those added after the last iteration */
+-		if (!mm_state->tail || mm_state->tail == &mm->lru_gen.list) {
+-			mm_state->tail = mm_state->head;
++		/* force scan for those added after the last iteration */
++		if (!mm_state->tail || mm_state->tail == mm_state->head) {
++			mm_state->tail = mm_state->head->next;
+ 			walk->full_scan = true;
+ 		}
+ 
++		mm = list_entry(mm_state->head, struct mm_struct, lru_gen.list);
+ 		if (should_skip_mm(mm, walk))
+ 			mm = NULL;
+-	}
+-
+-	if (mm_state->head == &mm_list->fifo)
+-		WRITE_ONCE(mm_state->seq, mm_state->seq + 1);
++	} while (!mm);
+ done:
+-	if (*iter && !mm)
+-		mm_state->nr_walkers--;
+-	if (!*iter && mm)
+-		mm_state->nr_walkers++;
+-
+-	if (mm_state->nr_walkers)
+-		last = false;
+-
+ 	if (mm && first)
+ 		reset_bloom_filter(lruvec, walk->max_seq + 1);
+ 
+@@ -3030,6 +3009,9 @@ done:
+ 
+ 	spin_unlock(&mm_list->lock);
+ 
++	if (*iter)
++		mmput_async(*iter);
++
+ 	*iter = mm;
+ 
+ 	return last;
+@@ -3047,11 +3029,11 @@ static bool iterate_mm_list_nowalk(struct lruvec *lruvec, unsigned long max_seq)
+ 
+ 	spin_lock(&mm_list->lock);
+ 
+-	VM_BUG_ON(mm_state->seq + 1 < max_seq);
+-
+-	if (max_seq > mm_state->seq && !mm_state->nr_walkers) {
+-		VM_BUG_ON(mm_state->head && mm_state->head != &mm_list->fifo);
++	VM_WARN_ON_ONCE(mm_state->seq + 1 < max_seq);
+ 
++	if (max_seq > mm_state->seq) {
++		mm_state->head = NULL;
++		mm_state->tail = NULL;
+ 		WRITE_ONCE(mm_state->seq, mm_state->seq + 1);
+ 		reset_mm_stats(lruvec, NULL, true);
+ 		success = true;
+@@ -3578,7 +3560,7 @@ restart:
+ 
+ 		priv->mm_stats[MM_PMD_FOUND]++;
+ 
+-		if (!walk_pte_range(&val, addr, next, walk))
++		if (!walk_pte_range(pmd + i, addr, next, walk))
+ 			continue;
+ 
+ 		priv->mm_stats[MM_PMD_ADDED]++;
+@@ -3613,7 +3595,7 @@ restart:
+ 		if (!pud_present(val) || WARN_ON_ONCE(pud_trans_huge(val) || pud_devmap(val)))
+ 			continue;
+ 
+-		walk_pmd_range(&val, addr, next, walk);
++		walk_pmd_range(pud + i, addr, next, walk);
+ 
+ 		if (priv->batched >= MAX_LRU_BATCH) {
+ 			end = (addr | ~PUD_MASK) + 1;
+@@ -3647,8 +3629,14 @@ static void walk_mm(struct lruvec *lruvec, struct mm_struct *mm, struct lru_gen_
+ 	walk->next_addr = FIRST_USER_ADDRESS;
+ 
+ 	do {
++		DEFINE_MAX_SEQ(lruvec);
++
+ 		err = -EBUSY;
+ 
++		/* another thread might have called inc_max_seq() */
++		if (walk->max_seq != max_seq)
++			break;
++
+ 		/* page_update_gen() requires stable page_memcg() */
+ 		if (!mem_cgroup_trylock_pages(memcg))
+ 			break;
+@@ -3833,28 +3821,14 @@ static bool try_to_inc_max_seq(struct lruvec *lruvec, unsigned long max_seq,
+ 		success = iterate_mm_list(lruvec, walk, &mm);
+ 		if (mm)
+ 			walk_mm(lruvec, mm, walk);
+-
+-		cond_resched();
+ 	} while (mm);
+ 
+ 	free_mm_walk(walk);
+ done:
+-	if (!success) {
+-		if (!current_is_kswapd() && !sc->priority)
+-			wait_event_killable(lruvec->mm_state.wait,
+-					    max_seq < READ_ONCE(lrugen->max_seq));
+-
+-		return max_seq < READ_ONCE(lrugen->max_seq);
+-	}
+-
+-	VM_BUG_ON(max_seq != READ_ONCE(lrugen->max_seq));
++	if (success)
++		inc_max_seq(lruvec);
+ 
+-	inc_max_seq(lruvec);
+-	/* either this sees any waiters or they will see updated max_seq */
+-	if (wq_has_sleeper(&lruvec->mm_state.wait))
+-		wake_up_all(&lruvec->mm_state.wait);
+-
+-	return true;
++	return success;
+ }
+ 
+ static long get_nr_evictable(struct lruvec *lruvec, unsigned long max_seq,
+@@ -4027,6 +4001,7 @@ void lru_gen_look_around(struct page_vma_mapped_walk *pvmw)
+ 	struct lruvec *lruvec = mem_cgroup_lruvec(pgdat, memcg);
+ 	DEFINE_MAX_SEQ(lruvec);
+ 	int old_gen, new_gen = lru_gen_from_seq(max_seq);
++	struct vm_area_struct *vma = pvmw->vma;
+ 
+ 	lockdep_assert_held(pvmw->ptl);
+ 	VM_BUG_ON_PAGE(PageLRU(pvmw->page), pvmw->page);
+@@ -4034,8 +4009,12 @@ void lru_gen_look_around(struct page_vma_mapped_walk *pvmw)
+ 	if (spin_is_contended(pvmw->ptl))
+ 		return;
+ 
+-	start = max(pvmw->address & PMD_MASK, pvmw->vma->vm_start);
+-	end = min(pvmw->address | ~PMD_MASK, pvmw->vma->vm_end - 1) + 1;
++	/* exclude special VMAs containing anon pages from COW */
++	if (vma->vm_flags & VM_SPECIAL)
++		return;
++
++	start = max(pvmw->address & PMD_MASK, vma->vm_start);
++	end = min(pvmw->address | ~PMD_MASK, vma->vm_end - 1) + 1;
+ 
+ 	if (end - start > MIN_LRU_BATCH * PAGE_SIZE) {
+ 		if (pvmw->address - start < MIN_LRU_BATCH * PAGE_SIZE / 2)
+@@ -4056,7 +4035,7 @@ void lru_gen_look_around(struct page_vma_mapped_walk *pvmw)
+ 	for (i = 0, addr = start; addr != end; i++, addr += PAGE_SIZE) {
+ 		unsigned long pfn = pte_pfn(pte[i]);
+ 
+-		VM_BUG_ON(addr < pvmw->vma->vm_start || addr >= pvmw->vma->vm_end);
++		VM_BUG_ON(addr < vma->vm_start || addr >= vma->vm_end);
+ 
+ 		if (!pte_present(pte[i]) || is_zero_pfn(pfn))
+ 			continue;
+@@ -4078,7 +4057,7 @@ void lru_gen_look_around(struct page_vma_mapped_walk *pvmw)
+ 		if (page_memcg_rcu(page) != memcg)
+ 			continue;
+ 
+-		if (!ptep_test_and_clear_young(pvmw->vma, addr, pte + i))
++		if (!ptep_test_and_clear_young(vma, addr, pte + i))
+ 			continue;
+ 
+ 		young++;
+@@ -4104,8 +4083,11 @@ void lru_gen_look_around(struct page_vma_mapped_walk *pvmw)
+ 	walk = current->reclaim_state ? current->reclaim_state->mm_walk : NULL;
+ 
+ 	if (!walk && bitmap_weight(bitmap, MIN_LRU_BATCH) < PAGEVEC_SIZE) {
+-		for_each_set_bit(i, bitmap, MIN_LRU_BATCH)
+-			activate_page(pte_page(pte[i]));
++		for_each_set_bit(i, bitmap, MIN_LRU_BATCH) {
++			page = compound_head(pte_page(pte[i]));
++			page_clear_lru_refs(page);
++			activate_page(page);
++		}
+ 		return;
+ 	}
+ 
+@@ -4143,7 +4125,27 @@ void lru_gen_look_around(struct page_vma_mapped_walk *pvmw)
+  *                          the eviction
+  ******************************************************************************/
+ 
+-static bool sort_page(struct lruvec *lruvec, struct page *page, int tier_idx)
++#ifdef CONFIG_CMA
++/*
++ * It is waste of effort to scan and reclaim CMA pages if it is not available
++ * for current allocation context. Kswapd can not be enrolled as it can not
++ * distinguish this scenario by using sc->gfp_mask = GFP_KERNEL
++ */
++static bool skip_cma(struct page *page, struct scan_control *sc)
++{
++	return !current_is_kswapd() &&
++	       gfpflags_to_migratetype(sc->gfp_mask) != MIGRATE_MOVABLE &&
++	       get_pageblock_migratetype(page) == MIGRATE_CMA;
++}
++#else
++static bool skip_cma(struct page *page, struct scan_control *sc)
++{
++	return false;
++}
++#endif
++
++static bool sort_page(struct lruvec *lruvec, struct page *page, struct scan_control *sc,
++		       int tier_idx)
+ {
+ 	bool success;
+ 	int gen = page_lru_gen(page);
+@@ -4177,6 +4179,13 @@ static bool sort_page(struct lruvec *lruvec, struct page *page, int tier_idx)
+ 		return true;
+ 	}
+ 
++	/* ineligible */
++	if (zone > sc->reclaim_idx || skip_cma(page, sc)) {
++		gen = page_inc_gen(lruvec, page, false);
++		list_move_tail(&page->lru, &lrugen->lists[gen][type][zone]);
++		return true;
++	}
++
+ 	if (tier > tier_idx) {
+ 		int hist = lru_hist_from_seq(lrugen->min_seq[type]);
+ 
+@@ -4224,7 +4233,8 @@ static bool isolate_page(struct lruvec *lruvec, struct page *page, struct scan_c
+ static int scan_pages(struct lruvec *lruvec, struct scan_control *sc,
+ 		      int type, int tier, struct list_head *list)
+ {
+-	int gen, zone;
++	int i;
++	int gen;
+ 	enum vm_event_item item;
+ 	int sorted = 0;
+ 	int scanned = 0;
+@@ -4240,9 +4250,10 @@ static int scan_pages(struct lruvec *lruvec, struct scan_control *sc,
+ 
+ 	gen = lru_gen_from_seq(lrugen->min_seq[type]);
+ 
+-	for (zone = sc->reclaim_idx; zone >= 0; zone--) {
++	for (i = MAX_NR_ZONES; i > 0; i--) {
+ 		LIST_HEAD(moved);
+ 		int skipped = 0;
++		int zone = (sc->reclaim_idx + i) % MAX_NR_ZONES;
+ 		struct list_head *head = &lrugen->lists[gen][type][zone];
+ 
+ 		while (!list_empty(head)) {
+@@ -4259,7 +4270,7 @@ static int scan_pages(struct lruvec *lruvec, struct scan_control *sc,
+ 
+ 			scanned += delta;
+ 
+-			if (sort_page(lruvec, page, tier))
++			if (sort_page(lruvec, page, sc, tier))
+ 				sorted += delta;
+ 			else if (isolate_page(lruvec, page, sc)) {
+ 				list_add(&page->lru, list);
+@@ -4397,9 +4408,12 @@ static int evict_pages(struct lruvec *lruvec, struct scan_control *sc, int swapp
+ 	int scanned;
+ 	int reclaimed;
+ 	LIST_HEAD(list);
++	LIST_HEAD(clean);
+ 	struct page *page;
++	struct page *next;
+ 	enum vm_event_item item;
+ 	struct lru_gen_mm_walk *walk;
++	bool skip_retry = false;
+ 	struct mem_cgroup *memcg = lruvec_memcg(lruvec);
+ 	struct pglist_data *pgdat = lruvec_pgdat(lruvec);
+ 
+@@ -4417,21 +4431,36 @@ static int evict_pages(struct lruvec *lruvec, struct scan_control *sc, int swapp
+ 
+ 	if (list_empty(&list))
+ 		return scanned;
+-
++retry:
+ 	reclaimed = shrink_page_list(&list, pgdat, sc, 0, NULL, false);
++	sc->nr_reclaimed += reclaimed;
+ 
+-	/*
+-	 * To avoid livelock, don't add rejected pages back to the same lists
+-	 * they were isolated from. See lru_gen_add_page().
+-	 */
+-	list_for_each_entry(page, &list, lru) {
+-		ClearPageReferenced(page);
+-		ClearPageWorkingset(page);
++	list_for_each_entry_safe_reverse(page, next, &list, lru) {
++		if (!page_evictable(page)) {
++			list_del(&page->lru);
++			putback_lru_page(page);
++			continue;
++		}
+ 
+-		if (PageReclaim(page) && (PageDirty(page) || PageWriteback(page)))
+-			ClearPageActive(page);
+-		else
+-			SetPageActive(page);
++		if (PageReclaim(page) &&
++		    (PageDirty(page) || PageWriteback(page))) {
++			/* restore LRU_REFS_FLAGS cleared by isolate_page() */
++			if (PageWorkingset(page))
++				SetPageReferenced(page);
++			continue;
++		}
++
++		if (skip_retry || PageActive(page) || PageReferenced(page) ||
++		    page_mapped(page) || PageLocked(page) ||
++		    PageDirty(page) || PageWriteback(page)) {
++			/* don't add rejected pages to the oldest generation */
++			set_mask_bits(&page->flags, LRU_REFS_MASK | LRU_REFS_FLAGS,
++				      BIT(PG_active));
++			continue;
++		}
++
++		/* retry pages that may have missed rotate_reclaimable_page() */
++		list_move(&page->lru, &clean);
+ 	}
+ 
+ 	spin_lock_irq(&pgdat->lru_lock);
+@@ -4452,7 +4481,13 @@ static int evict_pages(struct lruvec *lruvec, struct scan_control *sc, int swapp
+ 	mem_cgroup_uncharge_list(&list);
+ 	free_hot_cold_page_list(&list, true);
+ 
+-	sc->nr_reclaimed += reclaimed;
++	INIT_LIST_HEAD(&list);
++	list_splice_init(&clean, &list);
++
++	if (!list_empty(&list)) {
++		skip_retry = true;
++		goto retry;
++	}
+ 
+ 	if (type == LRU_GEN_ANON && swapped)
+ 		*swapped = true;
+@@ -5170,7 +5205,6 @@ void lru_gen_init_lruvec(struct lruvec *lruvec)
+ 		INIT_LIST_HEAD(&lrugen->lists[gen][type][zone]);
+ 
+ 	lruvec->mm_state.seq = MIN_NR_GENS;
+-	init_waitqueue_head(&lruvec->mm_state.wait);
+ }
+ 
+ #ifdef CONFIG_MEMCG

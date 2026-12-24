@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# NEXT V13 for POCO X3 Pro (vayu/bhima) - AnymoreProject | Rebuilds by 0xmehr4b
+# NEXT V14 for POCO X3 Pro (vayu/bhima) - AnymoreProject | Rebuilds by 0xmehr4b
 # Gated ladder build on a Debian/Ubuntu x86_64 host (16 cores and 32 GB RAM recommended).
 # Needs ./patches/ next to this script and ./test/boot-stock.img (your own vayu boot image,
 # header v2) for the zip install test.
 #
-#   TOOLCHAIN=neutron bash build.sh            # full ladder, zips in ~/vayu/v13-out-neutron
+#   TOOLCHAIN=neutron bash build.sh            # full ladder, zips in ~/vayu/v14-out-neutron
 #   CORE=1 TOOLCHAIN=neutron bash build.sh     # one integration compile only
 #
 # Each rung is one commit group, one build, one gate and one zip:
@@ -25,11 +25,15 @@
 #       HZ back to 100, crDroid 12-15..12-20 picks (dwc3 deadlock, UFS, KGSL, msm_bus, PSI,
 #       IPA, HID), KGSL fault-handler and smb5 power-role hand-ports, SuSFS statics
 #       renamed, no build path in the Image, download mode off (no crash-dump screen) = V13 main
-#   r10s r10 + Shadow Call Stack (separate zip)
-#   r10d r10 + 4 crDroid display picks (separate zip, for an A/B test only)
+#   r11 r10 + V14 own fixes: userfaultfd charges pages before they reach the LRU, dpcm_lock
+#       irqsave, CPU erratum 1286807, crash log times and watchdog details, vmscan sign, UFS,
+#       hid-sony; picks r1/032 and r1/048 dropped (r1/skip.txt)
+#   r12 r11 + CIP 4.19 security/stability fixes (picks/r12), 11 hand-ports = V14 fallback
+#   r13m r12 + MGLRU follow-up fixes = V14 main
+#   r13ms r13m + Shadow Call Stack (separate zip)
 # Compiler: TOOLCHAIN=aosp21 (AOSP clang 21.0.0 r563880c, the ROM kernel's compiler, default),
 # neutron (Neutron-Clang 06092026) or aosp22 (AOSP clang 22.0.2 r596125). With a non-default
-# compiler the main source (r10) is also built with aosp21 (r10c21).
+# compiler the main source (r13m) is also built with aosp21 (r13mc21).
 #
 # V8 also fixes the zip itself: V7's anykernel.sh used the pre-2024 lowercase AnyKernel3
 # variables (block=, $ramdisk), which AK3 41f04bdb no longer reads, so recovery aborted with
@@ -61,11 +65,11 @@ AK3="$WORK/AnyKernel3"
 OUT="$WORK/out"
 NM="$WORK/nomount"
 KSU="$WORK/KernelSU-Next"
-DIST="$WORK/v13-out${CORE:+-core}-$TOOLCHAIN"
+DIST="$WORK/v14-out${CORE:+-core}-$TOOLCHAIN"
 STOCK_BOOT="$HERE/test/boot-stock.img"
 LOGS="$DIST/logs"
 
-# Pins: the V12 pins, re-checked 2026-12-22. NoMount stays on the V12 driver (protocol 23):
+# Pins: the V12 pins, re-checked 2026-12-24. NoMount stays on the V12 driver (protocol 23):
 # v2.4.0 (12-17) has open bootloop reports (#145, #152) and fixes still landing daily.
 KERNEL_REPO="https://github.com/AnymoreProject/android_kernel_vayu"
 KERNEL_SHA="4ff97102d4c5a650fcfd2b065760a6aeeb53087d"   # 17 rebased 12-03: = old pin + freezer fix
@@ -107,7 +111,8 @@ freezer_ok() {
 
 [ -d "$PATCHES/kernel" ] || die "patch series not found at $PATCHES/kernel"
 [ -d "$PATCHES/wiring" ] || die "V10 patches not found at $PATCHES/wiring"
-for r in r1 r2 r3 r5 r7 r9 r10 r10d; do [ -d "$PICKS/$r" ] || die "pick set $PICKS/$r missing"; done
+[ -f "$PATCHES/mglru/mglru-port.patch" ] || die "V14 MGLRU patch missing"
+for r in r1 r2 r3 r5 r7 r9 r10 r12; do [ -d "$PICKS/$r" ] || die "pick set $PICKS/$r missing"; done
 [ -f "$STOCK_BOOT" ] || die "zip test input $STOCK_BOOT missing"
 rm -rf "$DIST"; mkdir -p "$LOGS"
 
@@ -123,6 +128,21 @@ if ! command -v ccache >/dev/null 2>&1 || ! command -v dtc >/dev/null 2>&1; then
     rsync unzip xz-utils zip zstd >/dev/null
 fi
 mkdir -p "$WORK"
+
+step "1b. upstream patches fetched by hash"
+fetch_patch() {  # $1 output file, $2 github repo, $3 full commit hash
+  [ -s "$1" ] || curl -fsSL --retry 3 "https://github.com/$2/commit/$3.patch" -o "$1" || die "cannot fetch $3"
+  grep -q "^From $3 " "$1" || die "$1 is not commit $3"
+}
+fetch_patch "$PATCHES/kernel/0008-dsi-staging-refresh-rate.patch" yaap/kernel_xiaomi_vayu e7786dc3141b9a455a1aba4715ad49a5ee04cbca
+fetch_patch "$PICKS/r9/006-crd-36667d3da5.patch" crdroidandroid/android_kernel_xiaomi_sm8150 36667d3da5c3ac5a9b0e1e6be7f3869805fb348e
+# Linux 4.19 CIP (still maintained): the commits listed in picks/r12/cip.txt
+[ -d "$WORK/cip.git" ] || git clone -q --bare --single-branch -b linux-4.19.y-st --shallow-since=2026-07-28 \
+  https://git.kernel.org/pub/scm/linux/kernel/git/cip/linux-cip.git "$WORK/cip.git"
+while read -r n sha _; do
+  git -C "$WORK/cip.git" format-patch -1 --stdout "$sha" > "$PICKS/r12/$n-cip-${sha:0:10}.patch" || die "cannot get $sha"
+done < "$PICKS/r12/cip.txt"
+[ "$(ls "$PICKS"/r12/*-cip-*.patch | wc -l)" = 126 ] || die "expected 126 CIP patches"
 
 step "2. toolchain: $TOOLCHAIN"
 # The crDroid mirrors keep the binaries in Git LFS: a plain clone leaves pointer
@@ -545,9 +565,73 @@ r10_config_ok() {  # .config of r10-family rungs
   grep -qx '# CONFIG_KFENCE_STATIC_KEYS is not set' "$OUT/.config" || die "r10: KFENCE static keys still on"
 }
 
-r10_dts_ok() {  # the only device-tree change of V13: the ramoops console zone
+apply_r11() {  # V14: own fixes (never reverted)
+  cd "$SRC"
+  python3 -I "$HERE/edits.py" r11 || die "r11 own edits failed"
+  # big cores are 51df804e, inside the affected range of arch/arm64/kernel/cpu_errata.c
+  scripts/config --file arch/arm64/configs/vayu_defconfig -e ARM64_ERRATUM_1286807
+  commit_own "r11 V14: uffd charge order, dpcm irqsave, erratum 1286807, crash log times, watchdog details, vmscan, ufs, hid-sony"
+}
+
+apply_r12() {  # V14: reviewed picks (all must apply) + hand-ports (never reverted)
+  cd "$SRC"
+  apply_picks r12
+  if grep -vE '^(APPLIED|PRESENT) ' "$LOGS/picks-r12.log"; then die "r12: a reviewed pick did not apply"; fi
+  python3 -I "$HERE/edits.py" r12 || die "r12 hand-ports failed"
+  commit_own "r12 V14: rmnet, qrtr, glink, ALSA pcm, f2fs, fib6, fcntl, leds, f_midi hand-ports"
+}
+
+apply_r13m() {  # V14: MGLRU follow-up fixes (never reverted)
+  cd "$SRC"
+  git apply --index --whitespace=nowarn "$PATCHES/mglru/mglru-port.patch" || die "r13m: MGLRU patch does not apply"
+  commit_own "r13m V14: MGLRU follow-up fixes"
+}
+
+fn_body() { awk -v n="$2" 'index($0, n "(") && !/;$/ {f=1} f{print} /^}/{f=0}' "$1"; }  # $1 file, $2 function
+
+r11_ok() {  # source checks of the V14 own fixes, $1 = rung
+  local r="$1"
+  grep -qx 'CONFIG_ARM64_ERRATUM_1286807=y' "$OUT/.config" || die "$r: erratum 1286807 off"
+  grep -q 'lru_cache_add_active_or_unevictable(page, dst_vma);' \
+    <<<"$(fn_body mm/userfaultfd.c mfill_atomic_install_pte | grep -A1 'mem_cgroup_commit_charge(page, memcg, false, false);')" || die "$r: uffd charge is not before the LRU add"
+  if grep -q 'mem_cgroup_commit_charge' <<<"$(fn_body mm/userfaultfd.c 'static int mcopy_atomic_pte')"; then die "$r: uffd late charge still there"; fi
+  if grep -q 'get_total_sleep_time_nsec' <<<"$(fn_body kernel/printk/printk.c print_time)"; then die "$r: print_time adds the sleep time"; fi
+  if grep -qE 'spin_(un)?lock\(&(fe|be)->card->dpcm_lock' sound/soc/soc-pcm.c; then die "$r: dpcm_lock without irqsave"; fi
+  [ "$(grep -c 'spin_lock_irqsave(&fe->card->dpcm_lock, flags);' sound/soc/soc-pcm.c)" = 7 ] || die "$r: dpcm irqsave count"
+  grep -q 'console_verbose();' <<<"$(fn_body drivers/soc/qcom/watchdog_v2.c wdog_bark_handler)" || die "$r: watchdog console level"
+  grep -q 'dump_cpu_task(cpu);' <<<"$(fn_body drivers/soc/qcom/watchdog_v2.c wdog_bark_handler)" || die "$r: watchdog task dump"
+  grep -q -- '-(long)stat.nr_lazyfree_fail' mm/vmscan.c || die "$r: vmscan sign"
+  [ "$(grep -c 'dev_desc->wspecversion = ' drivers/scsi/ufs/ufshcd.c)" = 1 ] || die "$r: ufs wspecversion count"
+  grep -q 'usb_poison_urb(sc->ghl_urb);' drivers/hid/hid-sony.c || die "$r: hid-sony"
+  grep -q '^SKIPPED(listed) 032-crd-9eb4c63bec' "$LOGS/picks-r1.log" || die "$r: r1/032 not skipped"
+  grep -q '^SKIPPED(listed) 048-crd-ce043fc724' "$LOGS/picks-r1.log" || die "$r: r1/048 not skipped"
+  check "r11: V14 own fixes" "present"
+}
+
+r12_ok() {  # $1 = rung
+  local r="$1"
+  grep -q 'skbn->dev = skb->dev;' drivers/net/ethernet/qualcomm/rmnet/rmnet_map_data.c || die "$r: rmnet"
+  grep -q 'if (size > len || len != ALIGN(size, 4) + hdrlen)' net/qrtr/qrtr.c || die "$r: qrtr"
+  grep -q 'rmb();' <<<"$(fn_body drivers/rpmsg/qcom_glink_smem.c glink_smem_rx_peak)" || die "$r: glink"
+  grep -q 'buffer_accessing) < 0' <<<"$(fn_body sound/core/pcm_native.c snd_pcm_pre_start)" || die "$r: pcm start"
+  grep -q 'entry_count > F2FS_ORPHANS_PER_BLOCK' fs/f2fs/checkpoint.c || die "$r: f2fs orphan"
+  grep -q 'F2FS_NAME_LEN' <<<"$(fn_body fs/f2fs/inline.c f2fs_add_inline_entries)" || die "$r: f2fs inline"
+  grep -q 'return w->node && !list_empty(&w->lh);' net/ipv6/ip6_fib.c || die "$r: fib6"
+  if grep -q 'tasklist_lock' fs/fcntl.c; then die "$r: fcntl still takes tasklist_lock"; fi
+  [ "$(grep -c 'init_rwsem(&led_cdev->trigger_lock);' drivers/leds/led-class.c)" = 1 ] || die "$r: leds"
+  grep -q 'tasklet_kill(&midi->tasklet);' drivers/usb/gadget/function/f_midi.c || die "$r: f_midi"
+  if grep -q '^REVERTED' "$LOGS/picks-r12.log"; then echo '  NOTE: picks reverted in r12:'; grep '^REVERTED' "$LOGS/picks-r12.log"; fi
+  check "r12: picks applied / hand-ports" "$(grep -c '^APPLIED' "$LOGS/picks-r12.log") / present"
+}
+
+r13m_ok() {  # $1 = rung
+  if grep -q 'mm_state.wait' mm/vmscan.c; then die "$1: MGLRU walkers still wait for each other"; fi
+  check "r13m: MGLRU follow-up fixes" "present"
+}
+
+r10_dts_ok() {  # the only device-tree change since V12: the ramoops console zone
   local d
-  case "$1" in r10|r10c21|r10s|r10d) ;; *) return 1 ;; esac
+  case "$1" in r10|r11|r12|r13m*) ;; *) return 1 ;; esac
   d="$(git diff -U0 "${RUNG_BASE[r10]}"..HEAD -- arch/arm64/boot/dts | grep -E '^[-+][^-+]' || true)"
   [ "$d" = "$(printf '+\t\t\tconsole-size = <0x200000>;')" ]
 }
@@ -594,13 +678,13 @@ gate() {  # $1 = rung
     grep -q 'return susfs_statfs_by_dentry(path->dentry, path->mnt, buf, &is_fuse);' fs/statfs.c || die "$r: SuSFS statfs"
     check "3.1-3.3 fixes (source + Image)" "present"
   fi
-  if [ "$r" = r3 ] || [ "$r" = r4 ] || [ "$r" = r5 ] || [ "${r%c21}" = r6 ] || [ "${r%c21}" = r7 ] || [ "${r%c21}" = r8m ] || [ "${r%c21}" = r9 ] || [ "$r" = r9s ] || [ "${r%c21}" = r10 ] || [ "$r" = r10s ] || [ "$r" = r10d ]; then
+  if [ "$r" = r3 ] || [ "$r" = r4 ] || [ "$r" = r5 ] || [ "${r%c21}" = r6 ] || [ "${r%c21}" = r7 ] || [ "${r%c21}" = r8m ] || [ "${r%c21}" = r9 ] || [ "$r" = r9s ] || [ "${r%c21}" = r10 ] || [ "$r" = r10s ] || [ "$r" = r10d ] || [[ "$r" =~ ^r1[123] ]]; then
     for s in DRM_SDE_EVTLOG_DEBUG DRM_MSM_REGISTER_LOGGING MSM_SDE_ROTATOR_EVTLOG_DEBUG; do
       if grep -qx "CONFIG_$s=y" "$OUT/.config"; then die "$r: CONFIG_$s still on"; fi
     done
     check "SDE evtlog / register logging" "off"
   fi
-  if [ "$r" = r4 ] || [ "$r" = r5 ] || [ "${r%c21}" = r6 ] || [ "${r%c21}" = r7 ] || [ "${r%c21}" = r8m ] || [ "${r%c21}" = r9 ] || [ "$r" = r9s ] || [ "${r%c21}" = r10 ] || [ "$r" = r10s ] || [ "$r" = r10d ]; then
+  if [ "$r" = r4 ] || [ "$r" = r5 ] || [ "${r%c21}" = r6 ] || [ "${r%c21}" = r7 ] || [ "${r%c21}" = r8m ] || [ "${r%c21}" = r9 ] || [ "$r" = r9s ] || [ "${r%c21}" = r10 ] || [ "$r" = r10s ] || [ "$r" = r10d ] || [[ "$r" =~ ^r1[123] ]]; then
     if grep -q 'smblib_set_adapter_allowance' drivers/power/supply/qcom/smb5-lib.c; then die "$r: smb5 stale allowance code"; fi
     grep -q 'rc = smblib_usb_pd_adapter_allowance_override(chg, FORCE_5V);' drivers/power/supply/qcom/smb5-lib.c || die "$r: smb5 override"
     grep -q 'USBIN_ADAPTER_ALLOW_OVERRIDE_REG, FORCE_NULL);' drivers/power/supply/qcom/qpnp-smb5.c || die "$r: smb5 shutdown"
@@ -608,7 +692,7 @@ gate() {  # $1 = rung
     [ "$(git -C NoMount rev-parse --short=10 HEAD)" = "$NM_SHA" ] || die "$r: NoMount moved"
     check "r4: smb5 allowance, binder rate limit" "present"
   fi
-  if [ "${r%c21}" = r6 ] || [ "${r%c21}" = r7 ] || [ "${r%c21}" = r8m ] || [ "${r%c21}" = r9 ] || [ "$r" = r9s ] || [ "${r%c21}" = r10 ] || [ "$r" = r10s ] || [ "$r" = r10d ]; then
+  if [ "${r%c21}" = r6 ] || [ "${r%c21}" = r7 ] || [ "${r%c21}" = r8m ] || [ "${r%c21}" = r9 ] || [ "$r" = r9s ] || [ "${r%c21}" = r10 ] || [ "$r" = r10s ] || [ "$r" = r10d ] || [[ "$r" =~ ^r1[123] ]]; then
     grep -q 'if (entry->type_value == type_value)' fs/susfs.c || die "$r: SuSFS 95b86d5b92"
     grep -q 'static DEFINE_HASHTABLE(SUS_AVD_ALLOWED_HLIST, 16);' fs/susfs.c || die "$r: SuSFS d85ed77b9a"
     grep -q 'pr_info_ratelimited("bad ioctl: %d\\n", ioctl_num);' drivers/char/adsprpc.c || die "$r: adsprpc"
@@ -616,7 +700,7 @@ gate() {  # $1 = rung
     if grep -aq 'allocate compression buffer error' "$I"; then die "$r: pstore error string in Image"; fi
     check "r6: SuSFS fixes, pstore, adsprpc" "present"
   fi
-  if [ "${r%c21}" = r7 ] || [ "${r%c21}" = r8m ] || [ "${r%c21}" = r9 ] || [ "$r" = r9s ] || [ "${r%c21}" = r10 ] || [ "$r" = r10s ] || [ "$r" = r10d ]; then
+  if [ "${r%c21}" = r7 ] || [ "${r%c21}" = r8m ] || [ "${r%c21}" = r9 ] || [ "$r" = r9s ] || [ "${r%c21}" = r10 ] || [ "$r" = r10s ] || [ "$r" = r10d ] || [[ "$r" =~ ^r1[123] ]]; then
     grep -q '#define BOOSTGROUPS_COUNT 8' kernel/sched/tune.c || die "$r: schedtune 8 groups"
     grep -q '!nm_backing_gone(info->r_path.dentry)) {' NoMount/kernel/src/nomount.c || die "$r: NoMount e8af5331e7"
     grep -q 'if (!capable(CAP_SYS_ADMIN)) return -ENODEV;' NoMount/kernel/src/nomount.c || die "$r: NoMount 79ed62193d"
@@ -625,7 +709,7 @@ gate() {  # $1 = rung
     grep -q 'sg_policy->cached_raw_freq = 0;' kernel/sched/cpufreq_schedutil.c || die "$r: schedutil cache reset"
     check "r7: schedtune 8, NoMount x2, thermal boost" "present"
   fi
-  if [ "${r%c21}" = r9 ] || [ "$r" = r9s ] || [ "${r%c21}" = r10 ] || [ "$r" = r10s ] || [ "$r" = r10d ]; then
+  if [ "${r%c21}" = r9 ] || [ "$r" = r9s ] || [ "${r%c21}" = r10 ] || [ "$r" = r10s ] || [ "$r" = r10d ] || [[ "$r" =~ ^r1[123] ]]; then
     r9_config_ok
     grep -q 'marked: %u, unmarked: %u' drivers/kernelsu/hook/hook_manager.c || die "$r: KSU PR #1718"
     grep -q 'wcd_spi->clk_users--;' techpack/audio/asoc/codecs/wcd-spi.c || die "$r: wcd-spi vote fix"
@@ -644,7 +728,7 @@ gate() {  # $1 = rung
     if grep -aoE 'Linux version [ -~]{10,200}' "$I" | grep -q 0xmehr4b; then die "$r: name in kernel version"; fi
     check "r9: V12 fixes, configs, signature" "present"
   fi
-  if [ "${r%c21}" = r10 ] || [ "$r" = r10s ] || [ "$r" = r10d ]; then
+  if [ "${r%c21}" = r10 ] || [ "$r" = r10s ] || [ "$r" = r10d ] || [[ "$r" =~ ^r1[123] ]]; then
     r10_config_ok
     grep -q 'if (!kgsl_process_private_get(p))' drivers/gpu/msm/kgsl_iommu.c || die "$r: KGSL ref under the lock"
     grep -A2 'pagefault_suppression_count++;' drivers/gpu/msm/kgsl_iommu.c | grep -q 'kgsl_process_private_put(private);' || die "$r: KGSL suppressed-fault put"
@@ -660,6 +744,9 @@ gate() {  # $1 = rung
     grep -q '^static int download_mode = 0;' drivers/power/reset/msm-poweroff.c || die "$r: download mode still on by default"
     check "r10: V13 fixes, configs, crash log" "present"
   fi
+  if [[ "$r" =~ ^r1[123] ]]; then r11_ok "$r"; fi
+  if [[ "$r" =~ ^r1[23] ]]; then r12_ok "$r"; fi
+  if [[ "$r" =~ ^r13 ]]; then r13m_ok "$r"; fi
   n="$(sha256sum "$DIST/dtbo-$r.img" | cut -d' ' -f1)"
   [ "$n" = "$V6_DTBO_SHA" ] || die "$r: dtbo.img differs from V3-V6 ($n)"
   check "dtbo.img" "identical to V3-V6"
@@ -728,7 +815,7 @@ PATCH_VBMETA_FLAG=auto;
 ak_bar() { [ -n "$OUTFD" ] && echo "set_progress $1" >> /proc/self/fd/$OUTFD 2>/dev/null; sleep 0.25 2>/dev/null || sleep 1; }
 ak_line() { ui_print "$1"; ak_bar "$2"; }
 ak_line " " 0.10;
-ak_line "  [=>        ]  NEXT V13 for vayu/bhima" 0.20;
+ak_line "  [=>        ]  NEXT V14 for vayu/bhima" 0.20;
 ak_line "  [===>      ]  AnymoreProject | Rebuilds by 0xmehr4b" 0.30;
 ak_line "  [=====>    ]  unpacking the current boot image" 0.40;
 
@@ -741,7 +828,7 @@ ak_line "  [=======>  ]  writing Image + dtb, flashing dtbo" 0.70;
 write_boot;
 ak_line "  [==========]  done" 1.00;
 ui_print " ";
-ui_print "  *  NEXT V13  -  AnymoreProject | Rebuilds by 0xmehr4b  *";
+ui_print "  *  NEXT V14  -  AnymoreProject | Rebuilds by 0xmehr4b  *";
 ui_print "  *  KernelSU-Next | SuSFS 2.4.0 | NoMount  *";
 ui_print "  keep your boot + dtbo backup; reboot now";
 ui_print " ";
@@ -752,11 +839,11 @@ AK
     die "$r: anykernel.sh uses pre-2024 AK3 variable names"
   fi
   cat > banner <<'BN'
- _   _ _______  _______  __     ___ _____
-| \ | | ____\ \/ /_   _| \ \   / / |___ /
-|  \| |  _|  \  /  | |    \ \ / /| | |_ \
-| |\  | |___ /  \  | |     \ V / | |___) |
-|_| \_|_____/_/\_\ |_|      \_/  |_|____/
+ _   _ _______  _______  __     ___ _  _
+| \ | | ____\ \/ /_   _| \ \   / / | || |
+|  \| |  _|  \  /  | |    \ \ / /| | || |_
+| |\  | |___ /  \  | |     \ V / | |__   _|
+|_| \_|_____/_/\_\ |_|      \_/  |_|  |_|
 
    POCO X3 Pro  vayu/bhima  Linux 4.14
    KernelSU-Next | SuSFS 2.4.0 | NoMount
@@ -767,7 +854,7 @@ BN
   cp "$DIST/Image-$r" Image
   cp "$DIST/dtb-$r.img" dtb.img
   cp "$DIST/dtbo-$r.img" dtbo.img
-  z="$DIST/vayu-NEXT-V13-$r-$STAMP.zip"
+  z="$DIST/vayu-NEXT-V14-$r-$STAMP.zip"
   zip -r9 "$z" . -x '.git/*' '.github/*' 'README.md' '*.zip' >/dev/null
   echo "  zip: $z"
   bash "$HERE/test/ak3-test.sh" "$z" "$STOCK_BOOT" "$DIST/Image-$r" "$DIST/dtb-$r.img" \
@@ -783,13 +870,30 @@ if [ ! -d "$AK3/.git" ]; then git clone -q "$AK3_REPO" "$AK3"; fi
 cd "$AK3"; git fetch -q origin
 
 if [ "${CORE:-0}" = 1 ]; then
-  step "CORE: V6 state + r6 + r7 + MGLRU + r9 + r10 content, one compile ($TOOLCHAIN)"
-  : > "$LOGS/picks-r9.log"; : > "$LOGS/picks-r10.log"
+  step "CORE: complete V14 source, one compile ($TOOLCHAIN)"
+  for r in r1 r2 r3 r5 r7 r9 r10 r12; do : > "$LOGS/picks-$r.log"; done
+  cd "$SRC"
+  apply_picks r1
+  python3 -I "$HERE/edits.py" r1v9 || die "r1 own edits failed"
+  commit_own "r1 fixes"
+  apply_brickports
+  apply_picks r2
+  apply_picks r3
+  scripts/config --file arch/arm64/configs/vayu_defconfig \
+    -d DRM_SDE_EVTLOG_DEBUG -d DRM_MSM_REGISTER_LOGGING -d MSM_SDE_ROTATOR_EVTLOG_DEBUG
+  commit_own "r3 SDE evtlog and register logging off"
+  python3 -I "$HERE/edits.py" r4 || die "r4 own edits failed"
+  commit_own "r4"
+  apply_picks r5
   apply_r6
   apply_r7
   apply_mglru
   apply_r9
   apply_r10
+  apply_r11
+  apply_r12
+  apply_r13m
+  echo "core source tree: $(git rev-parse HEAD^{tree})"
   grep -c '^APPLIED' "$LOGS/picks-r10.log" | sed 's/^/  r10 picks applied: /'
   grep -v '^APPLIED' "$LOGS/picks-r10.log" || true
   rm -rf "$OUT"
@@ -802,6 +906,7 @@ if [ "${CORE:-0}" = 1 ]; then
   if grep -aq 'allocate compression buffer error' "$OUT/arch/arm64/boot/Image"; then echo "WARN pstore string present"; fi
   r9_config_ok
   r10_config_ok
+  r11_ok core; r12_ok core; r13m_ok core
   echo "core: build-path strings in Image: $(grep -aoc "$WORK/" "$OUT/arch/arm64/boot/Image" || true)"
   [ -f "$OUT/techpack/data/drivers/rmnet/perf/rmnet_perf.o" ] || die "core: rmnet_perf not built"
   if grep -aq 0xmehr4b "$OUT/arch/arm64/boot/Image"; then die "core: a personal name is inside the kernel Image"; fi
@@ -833,7 +938,7 @@ python3 -I "$HERE/edits.py" r1v9 || die "r1 own edits failed"
 commit_own "r1 fixes: 3.1 tolerant, cp_qc30, ds28e16 (statfs f_flags already in 2.4.0 base)"
 build_rung r1 "${RUNG_BASE[r1]}"
 images r1; gate r1
-package r1 "NEXT V13-r1 | AnymoreProject | Rebuilds by 0xmehr4b"
+package r1 "NEXT V14-r1 | AnymoreProject | Rebuilds by 0xmehr4b"
 
 # ---------------------------------------------------------------- r2
 step "r2. brickports + storage/mm/sched fixes"
@@ -845,7 +950,7 @@ apply_picks r2
 defconfig
 build_rung r2 "${RUNG_BASE[r2]}"
 images r2; gate r2
-package r2 "NEXT V13-r2 | AnymoreProject | Rebuilds by 0xmehr4b"
+package r2 "NEXT V14-r2 | AnymoreProject | Rebuilds by 0xmehr4b"
 
 # ---------------------------------------------------------------- r3
 step "r3. display/GPU commit path = V7 code"
@@ -859,7 +964,7 @@ commit_own "r3 SDE evtlog and register logging off"
 defconfig
 build_rung r3 "${RUNG_BASE[r3]}"
 images r3; gate r3
-package r3 "NEXT V13-r3 | AnymoreProject | Rebuilds by 0xmehr4b"
+package r3 "NEXT V14-r3 | AnymoreProject | Rebuilds by 0xmehr4b"
 
 # ---------------------------------------------------------------- r4
 step "r4. V8: smb5 adapter allowance, binder log rate limit"
@@ -870,7 +975,7 @@ python3 -I "$HERE/edits.py" r4 || die "r4 own edits failed"
 commit_own "r4 V8: smb5 adapter allowance override, binder log rate limit"
 build_rung r4 "${RUNG_BASE[r4]}"
 images r4; gate r4
-package r4 "NEXT V13-r4 | AnymoreProject | Rebuilds by 0xmehr4b"
+package r4 "NEXT V14-r4 | AnymoreProject | Rebuilds by 0xmehr4b"
 
 # ---------------------------------------------------------------- r5
 step "r5. procfs/smaps/IDA mainline backports (Anymore 17-ksu) = V8"
@@ -880,7 +985,7 @@ RUNG_BASE[r5]="$(git rev-parse HEAD)"
 apply_picks r5
 build_rung r5 "${RUNG_BASE[r5]}"
 images r5; gate r5
-package r5 "NEXT V13-r5 | AnymoreProject | Rebuilds by 0xmehr4b"
+package r5 "NEXT V14-r5 | AnymoreProject | Rebuilds by 0xmehr4b"
 
 # ---------------------------------------------------------------- r6
 step "r6. V10: SuSFS upstream fixes, pstore, adsprpc log rate limit"
@@ -891,7 +996,7 @@ apply_r6
 defconfig
 build_rung r6 "${RUNG_BASE[r6]}"
 images r6; gate r6
-package r6 "NEXT V13-r6 (= V10 content) | AnymoreProject | Rebuilds by 0xmehr4b"
+package r6 "NEXT V14-r6 (= V10 content) | AnymoreProject | Rebuilds by 0xmehr4b"
 cp "$OUT/.config" "$DIST/config-r6"
 
 # ---------------------------------------------------------------- r7
@@ -903,11 +1008,11 @@ apply_r7
 defconfig
 build_rung r7 "${RUNG_BASE[r7]}"
 images r7; gate r7
-package r7 "NEXT V13-r7 (= V11 no-MGLRU) | AnymoreProject | Rebuilds by 0xmehr4b"
+package r7 "NEXT V14-r7 (= V11 no-MGLRU) | AnymoreProject | Rebuilds by 0xmehr4b"
 cp "$OUT/.config" "$DIST/config-r7"
 MAIN=r7
 
-[ "${MGLRU:-1}" = 1 ] || die "V13 needs MGLRU=1"
+[ "${MGLRU:-1}" = 1 ] || die "V14 needs MGLRU=1"
 if true; then
   step "r8m. V11 main: r7 + multi-gen LRU (Anymore mglru, 32 commits, all or nothing)"
   cd "$SRC"
@@ -923,7 +1028,7 @@ if true; then
   images r8m; gate r8m
   grep -aq 'lru_gen' "$DIST/Image-r8m" || die "r8m: no lru_gen in Image"
   check "r8m: multi-gen LRU" "built in, enabled by default"
-  package r8m "NEXT V13-r8m (= V11 main) | AnymoreProject | Rebuilds by 0xmehr4b"
+  package r8m "NEXT V14-r8m (= V11 main) | AnymoreProject | Rebuilds by 0xmehr4b"
   cp "$OUT/.config" "$DIST/config-r8m"
   MAIN=r8m
 fi
@@ -939,7 +1044,7 @@ defconfig
 r9_config_ok
 build_rung r9 "${RUNG_BASE[r9]}"
 images r9; gate r9
-package r9 "NEXT V13-r9 (= V12 main) | AnymoreProject | Rebuilds by 0xmehr4b"
+package r9 "NEXT V14-r9 (= V12 main) | AnymoreProject | Rebuilds by 0xmehr4b"
 cp "$OUT/.config" "$DIST/config-r9"
 MAIN=r9
 
@@ -955,32 +1060,81 @@ r9_config_ok
 r10_config_ok
 build_rung r10 "${RUNG_BASE[r10]}"
 images r10; gate r10
-package r10 "NEXT V13 | AnymoreProject | Rebuilds by 0xmehr4b"
+package r10 "NEXT V14-r10 (= V13 minus 2 picks) | AnymoreProject | Rebuilds by 0xmehr4b"
 cp "$OUT/.config" "$DIST/config-r10"
 MAIN=r10
 
-# ---------------------------------------------------------------- r10s
-step "r10s. r10 + Shadow Call Stack (separate zip)"
+# ---------------------------------------------------------------- r11
+step "r11. V14 own fixes"
 cd "$SRC"
-RUNG_BASE[r10s]="$(git rev-parse HEAD)"
+RUNG_BASE[r11]="$(git rev-parse HEAD)"
+: > "$LOGS/picks-r11.log"
+apply_r11
+rm -rf "$OUT"
+defconfig
+r9_config_ok
+r10_config_ok
+build_rung r11 "${RUNG_BASE[r11]}"
+images r11; gate r11
+package r11 "NEXT V14-r11 | AnymoreProject | Rebuilds by 0xmehr4b"
+cp "$OUT/.config" "$DIST/config-r11"
+MAIN=r11
+
+# ---------------------------------------------------------------- r12
+step "r12. CIP security/stability fixes + hand-ports = V14 fallback"
+cd "$SRC"
+RUNG_BASE[r12]="$(git rev-parse HEAD)"
+: > "$LOGS/picks-r12.log"
+apply_r12
+rm -rf "$OUT"
+defconfig
+r9_config_ok
+r10_config_ok
+build_rung r12 "${RUNG_BASE[r12]}"
+images r12; gate r12
+package r12 "NEXT V14 fallback | AnymoreProject | Rebuilds by 0xmehr4b"
+cp "$OUT/.config" "$DIST/config-r12"
+MAIN=r12
+
+# ---------------------------------------------------------------- r13m
+step "r13m. V14 main: MGLRU follow-up fixes"
+cd "$SRC"
+RUNG_BASE[r13m]="$(git rev-parse HEAD)"
+: > "$LOGS/picks-r13m.log"
+apply_r13m
+rm -rf "$OUT"
+defconfig
+r9_config_ok
+r10_config_ok
+build_rung r13m "${RUNG_BASE[r13m]}"
+images r13m; gate r13m
+grep -aq 'lru_gen' "$DIST/Image-r13m" || die "r13m: no lru_gen in Image"
+package r13m "NEXT V14 | AnymoreProject | Rebuilds by 0xmehr4b"
+cp "$OUT/.config" "$DIST/config-r13m"
+MAIN=r13m
+
+# ---------------------------------------------------------------- r13ms
+step "r13ms. r13m + Shadow Call Stack (separate zip)"
+cd "$SRC"
+RUNG_BASE[r13ms]="$(git rev-parse HEAD)"
 scripts/config --file arch/arm64/configs/vayu_defconfig -e SHADOW_CALL_STACK
-commit_own "r10s V13: shadow call stack"
+commit_own "r13ms V14: shadow call stack"
 SCS_COMMIT="$(git rev-parse HEAD)"
 grep -rnwE 'x18|w18' --include=*.S arch/arm64 lib drivers techpack 2>/dev/null > "$LOGS/x18-users.txt" || true
 echo "  x18 users in assembly (review): $(grep -c . "$LOGS/x18-users.txt" || true)"
 rm -rf "$OUT"
 defconfig
-grep -qx 'CONFIG_SHADOW_CALL_STACK=y' "$OUT/.config" || die "r10s: SHADOW_CALL_STACK not in .config"
-run_make r10s || { grep -nE 'error:|undefined symbol' "$LOGS/make-r10s.log" | head -20; die "r10s: SCS does not build"; }
-warnings_of "$LOGS/make-r10s.log" > "$LOGS/warnings-r10s.txt"
-comm -13 "$LOGS/warnings-r0.txt" "$LOGS/warnings-r10s.txt" > "$LOGS/new-warnings-r10s.txt"
-if [ -s "$LOGS/new-warnings-r10s.txt" ]; then cat "$LOGS/new-warnings-r10s.txt"; die "r10s: new compiler warnings"; fi
-images r10s; gate r10s
-package r10s "NEXT V13 SCS | AnymoreProject | Rebuilds by 0xmehr4b"
-cp "$OUT/.config" "$DIST/config-r10s"
+grep -qx 'CONFIG_SHADOW_CALL_STACK=y' "$OUT/.config" || die "r13ms: SHADOW_CALL_STACK not in .config"
+run_make r13ms || { grep -nE 'error:|undefined symbol' "$LOGS/make-r13ms.log" | head -20; die "r13ms: SCS does not build"; }
+warnings_of "$LOGS/make-r13ms.log" > "$LOGS/warnings-r13ms.txt"
+comm -13 "$LOGS/warnings-r0.txt" "$LOGS/warnings-r13ms.txt" > "$LOGS/new-warnings-r13ms.txt"
+if [ -s "$LOGS/new-warnings-r13ms.txt" ]; then cat "$LOGS/new-warnings-r13ms.txt"; die "r13ms: new compiler warnings"; fi
+images r13ms; gate r13ms
+package r13ms "NEXT V14 SCS | AnymoreProject | Rebuilds by 0xmehr4b"
+cp "$OUT/.config" "$DIST/config-r13ms"
 cd "$SRC"   # package() leaves us in $AK3
-"${G[@]}" revert --no-edit "$SCS_COMMIT" >/dev/null || die "r10s: revert of the SCS commit failed"
-grep -q '^# CONFIG_SHADOW_CALL_STACK is not set' arch/arm64/configs/vayu_defconfig || die "r10s: SCS still on after revert"
+"${G[@]}" revert --no-edit "$SCS_COMMIT" >/dev/null || die "r13ms: revert of the SCS commit failed"
+grep -q '^# CONFIG_SHADOW_CALL_STACK is not set' arch/arm64/configs/vayu_defconfig || die "r13ms: SCS still on after revert"
 
 if [ "$TOOLCHAIN" != aosp21 ]; then
   C21="${MAIN}c21"
@@ -996,37 +1150,23 @@ if [ "$TOOLCHAIN" != aosp21 ]; then
   : > "$LOGS/new-warnings-$C21.txt"
   images "$C21"; gate "$C21"
   grep -aq 'lru_gen' "$DIST/Image-$C21" || die "$C21: no lru_gen in Image"
-  package "$C21" "NEXT V13 (clang 21 copy) | AnymoreProject | Rebuilds by 0xmehr4b"
-  export PATH="$CLANG/bin:$PATH"   # back to the main compiler for r10d
+  package "$C21" "NEXT V14 (clang 21 copy) | AnymoreProject | Rebuilds by 0xmehr4b"
+  export PATH="$CLANG/bin:$PATH"
 fi
-
-# ---------------------------------------------------------------- r10d
-step "r10d. r10 + 4 crDroid display picks (separate zip, A/B only)"
-cd "$SRC"
-RUNG_BASE[r10d]="$(git rev-parse HEAD)"
-: > "$LOGS/picks-r10d.log"
-apply_picks r10d
-rm -rf "$OUT"
-defconfig
-r10_config_ok
-build_rung r10d "${RUNG_BASE[r10d]}"
-images r10d; gate r10d
-package r10d "NEXT V13 display test | AnymoreProject | Rebuilds by 0xmehr4b"
-cp "$OUT/.config" "$DIST/config-r10d"
 
 # ---------------------------------------------------------------- summary
 step "summary"
 cd "$SRC"
-for r in r1 r2 r3 r4 r5 r6 r7 r9 r10 r10d; do
+for r in r1 r2 r3 r4 r5 r6 r7 r9 r10 r12; do
   printf '  %s: applied %s, present %s, skipped %s, reverted %s\n' "$r" \
     "$(grep -c '^APPLIED' "$LOGS/picks-$r.log" || true)" \
     "$(grep -c '^PRESENT' "$LOGS/picks-$r.log" || true)" \
     "$(grep -c '^SKIPPED' "$LOGS/picks-$r.log" || true)" \
     "$(grep -c '^REVERTED' "$LOGS/picks-$r.log" || true)"
 done
-git log --format='%h %s' v6-state..HEAD > "$LOGS/v13-commits.txt"
+git log --format='%h %s' v6-state..HEAD > "$LOGS/v14-commits.txt"
 git diff --stat v6-state..HEAD | tail -1
 echo "KernelSU-Next commits: $KSU_COUNT"
-(cd "$DIST" && sha256sum vayu-NEXT-V13-*.zip Image-r* dtb-r*.img dtbo-r*.img > SHA256SUMS)
+(cd "$DIST" && sha256sum vayu-NEXT-V14-*.zip Image-r* dtb-r*.img dtbo-r*.img > SHA256SUMS)
 cat "$DIST/SHA256SUMS"
 printf '\nDONE. Output: %s\n' "$DIST"
