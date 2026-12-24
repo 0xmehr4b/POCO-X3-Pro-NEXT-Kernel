@@ -61,7 +61,7 @@ its request open, so every suspend was cancelled. NEXT drops the request.
 | [**Clang 21**](https://github.com/0xmehr4b/POCO-X3-Pro-NEXT-Kernel/releases/download/2026.12.24.2/NEXT-vayu-20261224.2-clang21.zip) | The standard kernel built with AOSP clang 21. Not run on a phone yet. |
 | [Tune module](https://github.com/0xmehr4b/POCO-X3-Pro-NEXT-Kernel/releases/download/2026.12.24.2/NEXT-tune-module.zip) | Optional. See [Tune module](#tune-module). |
 
-Checksums are in [SHA256SUMS](https://github.com/0xmehr4b/POCO-X3-Pro-NEXT-Kernel/releases/download/2026.12.24.2/SHA256SUMS). Older builds are in [Releases](../../releases).
+Checksums are in [SHA256SUMS](https://github.com/0xmehr4b/POCO-X3-Pro-NEXT-Kernel/releases/download/2026.12.24.2/SHA256SUMS).
 
 ## Install
 

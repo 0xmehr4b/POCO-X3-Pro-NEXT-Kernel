@@ -1,5 +1,7 @@
 # Changelog
 
+Only the latest build is offered for download. The older entries show how it got here.
+
 ## [December 24, 2026, second update](https://github.com/0xmehr4b/POCO-X3-Pro-NEXT-Kernel/releases/tag/2026.12.24.2)
 
 **Added**
@@ -18,7 +20,7 @@
 - Everything else is the first December 24 build: same settings, same root and hiding versions, same charging cap,
   clocks, voltages and thermal limits.
 
-## [December 24, 2026](https://github.com/0xmehr4b/POCO-X3-Pro-NEXT-Kernel/releases/tag/2026.12.24)
+## December 24, 2026
 
 **Fixed**
 - **Memory accounting.** Android 17's garbage collector uses `userfaultfd`. The kernel put each of its pages on
@@ -48,7 +50,7 @@
 - After a restart the kernel log is in `/sys/fs/pstore/dmesg-ramoops-0`. `console-ramoops-0` exists only after a
   panic. Attach every file in that folder to an issue.
 
-## [December 22, 2026](https://github.com/0xmehr4b/POCO-X3-Pro-NEXT-Kernel/releases/tag/2026.12.22)
+## December 22, 2026
 
 **Fixed**
 - **Crash screen.** After a kernel watchdog reset the phone stopped at the "T_T Crashed" screen until it
@@ -75,7 +77,7 @@
 - The NoMount kernel driver stays on the previous version. NoMount 2.4.0 is days old and has open
   boot loop reports. The driver works with both the 2.3.1 and the 2.4.0 NoMount app.
 
-## [December 17, 2026](https://github.com/0xmehr4b/POCO-X3-Pro-NEXT-Kernel/releases/tag/2026.12)
+## December 17, 2026
 
 **Fixed**
 - Deep sleep. The audio codec's clock (`wcd-spi`) kept its request after a failed start
