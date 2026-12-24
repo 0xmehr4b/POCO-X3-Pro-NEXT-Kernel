@@ -7,7 +7,7 @@ body:
     attributes:
       label: Zip
       description: Exact file name you flashed
-      placeholder: NEXT-vayu-20261224-standard.zip
+      placeholder: NEXT-vayu-20261224.2-standard.zip
     validations:
       required: true
   - type: input
