@@ -1,0 +1,672 @@
+Upstream commits in next.patch, newest first: author, then subject.
+Changes without an upstream commit, and hand-made ports, are not listed here.
+
+firebird11: drm/msm: dsi-ctrl: Allow command batches up to the buffer size
+Adrian Salido: drm/msm: minimize qos remap updates
+Sultan Alsawaf: drm/msm/dsi-staging: Fix transposed panel_switch and panel_post_switch
+Adrian Salido: drm/msm: dsi-ctrl: remove extra buffer copy
+Eric Dumazet: ipv4: free inet_opt and ireq_opt after an RCU grace period
+Dairui Zhang: af_packet: fix integer overflow in prb_calc_retire_blk_tmo()
+Weiming Shi: i2c: smbus: reject oversized block transfers in the common path
+Zihan Xi: ipv4: fib: bound automatic table ID allocation
+Runyu Xiao: cpufreq: initialize policy rwsem before sysfs publication
+Xiang Mei: xfrm6: fix out-of-bounds write in xfrm6_input_addr() when secpath is full
+Sechang Lim: tcp: clear sock_ops cb flags before force-closing a child socket
+Arthur Gautier: xhci: fix lost bounce buffers on TDs spanning several ring segments
+Petr Vaganov: scsi: core: Fill in DMA padding bytes in scsi_alloc_sgtables()
+Ido Schimmel: ipv6: mcast: Fix use-after-free when processing MLD queries
+Zhiling Zou: inet: frags: publish queues before arming timer
+Zihan Xi: packet: synchronize pressure clearing with ring reconfiguration
+Weiming Shi: netfilter: ip6t_rpfilter: reject routes without inet6_dev
+Pavankumar Kondeti: workqueue: Fix NULL current_pwq deref in flush dependency check
+Florian Westphal: netfilter: nfnetlink_queue: hold nfnl mutex in event notifier
+Scott Mitchell: netfilter: nfnetlink_queue: nfqnl_instance GFP_ATOMIC -> GFP_KERNEL_ACCOUNT allocation
+Daniel Borkmann: bpf: Fix bpf_skb_change_tail wrt csum partial skbs
+Benoît Sevens: HID: logitech-hidpp: fix race condition when accessing stale stack pointer
+Iván Ezequiel Rodriguez: Input: zero ff_effect before compat copy in input_ff_effect_from_user
+Iván Ezequiel Rodriguez: Input: evdev - zero absinfo before partial copy in EVIOCSABS
+Zhiling Zou: ipv6: xfrm: use full sockets in local error paths
+Inbal Schussheim: tcp: exclude old ACKs from tcp fast path
+Kuniyuki Iwashima: tcp: Don't call skb_clone_and_charge_r() for close()d listener in tcp_v6_do_rcv().
+Nguyen Ngoc Thang: ALSA: pcm: set timer->private_data before registering the PCM timer
+Karl Mehltretter: keys: fix lost wakeup when reaping a dead key type
+Johannes Berg: wifi: cfg80211: only group hidden BSSes with beacon entries
+Florian Westphal: netfilter: ip6_tables: set F_PROTO when proto value is nonzero
+Florian Westphal: netfilter: nfnetlink_log: cope with concurrent instance destruction
+Kuniyuki Iwashima: af_packet: Don't cast tpacket_hdr.tp_len to int in tpacket_parse_header().
+Eric Dumazet: ipv6: sr: restore network header before routing and forwarding
+Zhang Tianci: fuse: set ff->flock only on success
+Rosen Penev: netfilter: nf_conntrack: use get_unaligned_be32() in tcp_sack()
+Mathias Nyman: xhci: Prevent queuing new commands if xhci is inaccessible
+Fernando Fernandez Mancera: ipv6: addrconf: fix temp address generation after prefix deprecation
+Oliver Neukum: usb: core: hcd: fix possible deadlock in rh control transfers
+Jiayuan Chen: tcp: fix corruption of urgent data on multi-segment retransmit
+HyeongJun An: ASoC: dapm: Fix off-by-one check on the second enum channel
+Vladimir Zapolskiy: clk: qcom: Return expected ENOMEM error on dynamic allocation failure
+Yun Zhou: ext4: skip extra isize expansion during mount to prevent deadlock
+Michael Bommarito: usb: gadget: configfs: fix out-of-bounds read of qw_sign
+Philipp Weber: HID: core: quiesce input in hid_hw_stop() to prevent use-after-free
+Zhengchuan Liang: net: af_key: zero aligned sockaddr tail in PF_KEY exports
+Hao-Qun Huang: f2fs: reject overlapping move range after len expansion
+Norbert Szetei: net: skbuff: don't skb_tx_error() the source skb in skb_zerocopy()
+Norbert Szetei: net: skbuff: don't touch shared zerocopy state in skb_tx_error()
+Sonali Pradhan: usb: gadget: u_audio: Fix use-after-free on sound card disconnect
+Abdurrahman Hussain: of: fix out-of-bounds read in of_alias_scan() stem parser
+Miguel Peñaranda: usb: usbfs: fix use-after-free of usb_device in usbdev_release()
+Marouane El Moufid: ALSA: usb-audio: fix OOB write in snd_usbmidi_novation_output()
+Griffin Kroah-Hartman: usb: core: Add lock to usb_wakeup_notification()
+Zihan Xi: xfrm: fix xfrm_state_construct() auth-trunc leak
+Eric Dumazet: ipv4: igmp: Fix potential UAF in igmp_gq_start_timer()
+Xinyang Ge: inet: frags: strip GSO state from fragments before reassembly
+Jann Horn: HID: core: fix number/pointer type confusion on long items
+Xiang Mei (Microsoft): xfrm: fix sk_dst_cache double-free in xfrm_user_policy()
+Yong Wang: ipv4: reject undersized MTUs in ip_do_fragment()
+Guanghui Yang: ext4: clear error before retrying inode xattr space fallback
+Eric Dumazet: ipv6: mcast: Fix potential UAF in MLD delayed work
+Baokun Li: writeback: fix race between cgroup_writeback_umount() and inode_switch_wbs()
+Keno Fischer: futex: Prevent robust futex exit race some more
+Pengfei Zhang: ipv6: fib6: fix NULL deref in fib6_walk_continue() on multi-batch dump
+Yiyang Chen: taskstats: retain dead thread stats in TGID queries
+Oleg Nesterov: taskstats: fill_stats_for_tgid: use for_each_thread()
+Yuejie Shi: ipv6: fix Route Information option length validation
+Sonali Pradhan: usb: gadget: f_ncm: Use unsigned int for ndp_index
+Baul Lee: ALSA: usb-audio: fix OOB write on Type II inbound URBs
+Dmitry Torokhov: Input: evdev - sanitize event type index when fetching event masks
+Xuanqiang Luo: udp: fix potential use-after-free in tunnel segmentation
+Masami Hiramatsu (Google): tracing: Check return value of __register_event() in trace_module_add_events()
+Sonali Pradhan: ALSA: usb-audio: Clamp frame size in implicit-feedback mode
+Sonali Pradhan: ALSA: usb-audio: Fix DMA buffer out-of-bounds write when fill_max is set
+Baul Lee: ALSA: usb-audio: fix OOB write in snd_usbmidi_akai_output()
+Zhan Xusheng: audit: fix potential integer overflow in audit_log_n_string()
+Karl Mehltretter: pinctrl: devicetree: don't free uninitialized dev_name on error path
+Pablo Neira Ayuso: netfilter: xt_hashlimit: validate hashtable supports XT_HASHLIMIT_RATE_MATCH
+Michael Bommarito: assoc_array: trim the final shortcut word using the current chunk end
+Aldo Ariel Panzardo: net: qrtr: restrict socket creation to the initial network namespace
+Eric Dumazet: ipv4: icmp: fill flow parameters in icmp_route_lookup decoy lookup
+David Lee: net/packet: avoid fanout hook re-registration after unregister
+Muhammad Bilal: usb: gadget: uvc: clamp SEND_RESPONSE length to the response buffer
+Bradley Morgan: cpu: hotplug: Bound hotplug states sysfs output
+Thomas Weißschuh: proc: use generic setattr() for /proc/$PID/net
+Bradley Morgan: cpu: hotplug: Preserve per instance callback errors
+Xiang Mei: netfilter: nf_conntrack_reasm: guard mac_header adjustment after IPv6 defrag
+Muhammad Bilal: netfilter: nf_conntrack_irc: fix parse_dcc() off-by-one OOB read
+Wyatt Feng: netfilter: xt_u32: reject invalid shift counts
+Fernando Fernandez Mancera: ipv6: fix error handling in disable_policy sysctl
+Fernando Fernandez Mancera: ipv6: fix error handling in forwarding sysctl
+Fernando Fernandez Mancera: ipv6: fix error handling in ignore_routes_with_linkdown sysctl
+Fernando Fernandez Mancera: ipv6: fix error handling in disable_ipv6 sysctl
+Nuoqi Gui: bpf: Fix stack slot index in nospec checks
+Gui-Dong Han: KEYS: Use acquire when reading state in keyring search
+Zhang Yi: ext4: fix LOGFLUSH shutdown ordering to allow ordered-mode data writeback
+Joanne Koong: fuse: re-lock request before returning from fuse_ref_folio()
+Eric Biggers: crypto: drbg - Fix returning success on failure in CTR_DRBG
+WenTao Liang: posix-cpu-timers: Fix pid refcount leak in do_cpu_nanosleep() error path
+Tianxiang Chen: cpufreq: Fix hotplug-suspend race during reboot
+Yuyang Huang: ipv4: igmp: remove multicast group from hash table on device destruction
+Zijing Yin: net: af_key: initialize alg_key_len for IPComp states
+胡连勤: usb: xhci: Fix sleep in atomic context in xhci_free_streams()
+Griffin Kroah-Hartman: usb: gadget: function: rndis: add length check to response query
+Michal Kosiorek: xfrm: defensively unhash xfrm_state lists in __xfrm_state_delete
+Xiang Mei: netfilter: nf_log: validate MAC header was set before dumping it
+Jingguo Tan: xfrm: esp: restore combined single-frag length gate
+Zhang Cen: f2fs: validate ACL entry sizes in f2fs_acl_from_disk()
+Yuto Ohnuki: ext4: add bounds check for inline data length in ext4_read_inline_page
+Jann Horn: fuse: limit FUSE_NOTIFY_RETRIEVE to uptodate folios
+Lukas Wunner: lib/crypto: mpi: Fix integer underflow in mpi_read_raw_from_sgl()
+Yongpeng Yang: f2fs: fix incorrect file address mapping when inline inode is unwritten
+David Carlier: tracepoint: balance regfunc() on func_add() failure in tracepoint_add_func()
+Takashi Iwai: ALSA: core: Fix potential data race at fasync handling
+Bingquan Chen: net/packet: fix TOCTOU race on mmap'd vnet_hdr in tpacket_snd()
+Yongpeng Yang: f2fs: fix UAF caused by decrementing sbi->nr_pages[] in f2fs_write_end_io()
+Kyle Zeng: netfilter: x_tables: avoid leaking percpu counter pointers
+Kyle Zeng: net: guard timestamp cmsgs to real error queue skbs
+Tejas Bharambe: ext4: validate p_idx bounds in ext4_ext_correct_indexes
+Aleksandr Nogikh: signal: clear JOBCTL_PENDING_MASK for caller in zap_other_threads()
+Eric Dumazet: ipv4: restrict IPOPT_SSRR and IPOPT_LSRR options
+Mingyu Wang: i2c: dev: prevent integer overflow in I2C_TIMEOUT ioctl
+Kuniyuki Iwashima: bpf: Free reuseport cBPF prog after RCU grace period.
+Michal Pecio: usb: core: Fix SuperSpeed root hub wMaxPacketSize
+Qi Tang: ipv6: validate extension header length before copying to cmsg
+Justin Iurman: ipv6: exthdrs: refresh nh pointer after ipv6_hop_jumbo()
+Eric Dumazet: ipv4: free net->ipv4.sysctl_local_reserved_ports after unregister_net_sysctl_table()
+Ilya Maximets: net: netlink: don't set nsid on local notifications
+Ilya Maximets: net: netlink: fix sending unassigned nsid after assigned one
+JDev09: vayu: backport more post-4.14-EOL security fixes from 4.19.y
+Pooja Kumari: msm: ipa3: increase rmnet_ipa timeout value
+Danny Lin: qcacmn: Fix suspicious string concatenation warning in fwlog
+David Dai: msm: msm_bus: remove wait on wake/sleep request for disp RSC
+David Dai: msm: msm_bus: create blacklist for source nodes
+Harshitha Sai Neelati: msm: kgsl: Don't wait for room in context queue when context is invalidated
+Pankaj Gupta: msm: kgsl: Do not clear dispatcher fault when adreno reset fails
+Puranam V G Tejaswi: msm: kgsl: set vm_pgoff of vma to zero
+Urvashi Agrawal: msm: kgsl: Do not allow uncached buffers to be marked iocoherent
+Harshdeep Dhatt: msm: kgsl: Set gmu fault inside gmu_snapshot
+Harshdeep Dhatt: msm: kgsl: Correctly handle gmu fault interrupts
+Puranam V G Tejaswi: msm: kgsl: use correct load bit value for rbbm perf counter
+Puranam V G Tejaswi: msm: kgsl: do not set private flag for secure allocations
+Pankaj Gupta: msm: kgsl: Signal dump_gate only when worker finishes work
+Akhil P Oommen: msm: kgsl: Fix gdsc disable timeout during reset
+Pankaj Gupta: msm: kgsl: Clear halt before gmu boot
+Deepak Kumar: msm: kgsl: Change start variable type to int in kgsl_iommu_add_global
+Suren Baghdasaryan: msm: kgsl: Stop slab shrinker when no more pages can be reclaimed
+Can Guo: scsi: ufs-qcom: Turn off PHY only if link is not active
+Yang Yang: scsi: ufs: Fix a bug in ufshcd_system_resume()
+Johannes Weiner: psi: Fix cpu.pressure for cpu.max and competing cgroups
+Kees Cook: scsi: ufs: ufshcd: Remove VLA usage
+Park Ju Hyung: msm: camera: avoid VLA
+Nitin Rawat: scsi: ufs: fix race b/w resume and err_handler
+Sayali Lokhande: scsi: ufshcd: Flush exception event before suspend
+Veerabhadrarao Badiganti: scsi: ufs: Ensure clocks are ON while running power change procedure
+Sultan Alsawaf: drm/msm/sde: Fix format specifier warnings
+Sultan Alsawaf: msm: adsprpc: Fix format specifier warnings
+Park Ju Hyung: msm: rdbg: fix g_rdbg_instance initialization
+ShevT: ARM64: configs: Enable IP6_NF_MATCH_HL and IP6_NF_TARGET_HL
+sidex15: techpack: comply with clang 23
+ShevT: ASoC 4: wcd_cpe_services: Fix enum-conversion warnings
+Rohith Kollalsi: usb: dwc3: Prevent deadlock when wakeup happens through pwr event irq
+Siarhei Vishniakou: UPSTREAM: HID: playstation: Center initial joystick axes to prevent spurious events
+Ulrich Spörlein: UPSTREAM: HID: sony: Fix more ShanWan clone gamepads to not rumble when plugged in.
+Daniel Nguyen: UPSTREAM: HID: sony: support for the ghlive ps4 dongles
+Pascal Giard: UPSTREAM: HID: sony: fix freeze when inserting ghlive ps3/wii dongles
+Sanjay Govind: UPSTREAM: HID: sony: Add support for tilt on guitar hero guitars
+Pascal Giard: UPSTREAM: HID: sony: support for ghlive ps3/wii u dongles
+Roderick Colenbrander: UPSTREAM: HID: sony: Workaround for DS4 dongle hotplug kernel crash.
+Roderick Colenbrander: UPSTREAM: HID: sony: Don't use fw_version/hw_version for sysfs cleanup.
+Roderick Colenbrander: UPSTREAM: HID: sony: Report more accurate DS4 power status.
+Hongye Yuan: UPSTREAM: HID: sony: Fix SHANWAN PS3 GamePad rumble and led settings support
+Hongye Yuan: UPSTREAM: HID: sony: Transform one-time SHANWAN check into quirk
+Todd Kelner: BACKPORT: HID: sony: Add touchpad support for NSG-MR5U and NSG-MR7U remotes
+Roderick Colenbrander: UPSTREAM: HID: sony: Report DS4 version info through sysfs
+Andy Shevchenko: UPSTREAM: HID: sony: Print reversed MAC address via %pMR
+Bastien Nocera: UPSTREAM: HID: sony: Fix SHANWAN pad rumbling on USB
+nawka12: arm64: Makefile: tune codegen for Cortex-A76 on clang builds
+armdebug: techpack: audio: sm8150: Use nabu MBHC button thresholds on vayu
+Arian: msm: camera: cam_fd: Mark device as ready to process on hw start and stop
+Yu Zhao: mm: multi-gen LRU: fix crash during cgroup migration
+Kalesh Singh: ANDROID: Make MGLRU aware of speculative faults
+Juhyung Park: mm: multi-gen LRU: set min_ttl to 5000ms by default
+Fiqri Ardyansyah: mm: vmscan: Don't create debugfs when CONFIG_DEBUG_FS is disabled
+Fiqri Ardyansyah: mm: vmscan: Fix error when CONFIG_DEBUG_FS is disabled
+Yu Zhao: mm/mglru: don't sync disk for each aging cycle
+Yu Zhao: mglru: fixes
+Yu Zhao: FROMLIST: mm: multi-gen LRU: debugfs interface
+Yu Zhao: FROMLIST: mm: multi-gen LRU: thrashing prevention
+Yu Zhao: FROMLIST: mm: multi-gen LRU: kill switch
+Yu Zhao: FROMLIST: mm: multi-gen LRU: optimize multiple memcgs
+Yu Zhao: FROMLIST: mm: multi-gen LRU: support page table walks
+Yu Zhao: FROMLIST: mm: multi-gen LRU: exploit locality in rmap
+Yu Zhao: FROMLIST: mm: multi-gen LRU: minimal implementation
+Yu Zhao: FROMLIST: mm: multi-gen LRU: groundwork
+Yu Zhao: FROMLIST: mm: x86: add CONFIG_ARCH_HAS_NONLEAF_PMD_YOUNG
+Yu Zhao: FROMLIST: mm: x86, arm64: add arch_has_hw_pte_young()
+Yu Zhao: BACKPORT: include/linux/mm_inline.h: fold page_lru_base_type() into its sole caller
+Yu Zhao: UPSTREAM: mm: VM_BUG_ON lru page flags
+Yu Zhao: BACKPORT: mm: add __clear_page_lru_flags() to replace page_off_lru()
+Yu Zhao: BACKPORT: mm/swap.c: don't pass "enum lru_list" to del_page_from_lru_list()
+Yu Zhao: UPSTREAM: mm/swap.c: don't pass "enum lru_list" to trace_mm_lru_insertion()
+Yu Zhao: BACKPORT: mm: don't pass "enum lru_list" to lru list addition functions
+Yu Zhao: BACKPORT: include/linux/mm_inline.h: shuffle lru list addition and deletion functions
+Yu Zhao: BACKPORT: mm/vmscan.c: use add_page_to_lru_list()
+Yu Zhao: BACKPORT: mm: use self-explanatory macros rather than "2"
+Yu Zhao: BACKPORT: mm: remove superfluous __ClearPageActive()
+Joonsoo Kim: BACKPORT: mm/swapcache: support to handle the shadow entries
+Wei Yang: UPSTREAM: mm/vmscan.c: use update_lru_size() in update_lru_sizes()
+Jia He: UPSTREAM: arm64: cpufeature: introduce helper cpu_has_hw_af()
+Yu Zhao: UPSTREAM: mm: replace list_move_tail() with add_page_to_lru_list_tail()
+kylieeXD: Reapply mm: introduce __lru_cache_add_active_or_unevictable
+Park Ju Hyung: drm/msm: Do not notify events during system shutdown
+Arian: msm: camera: cam_req_mgr: Correct unmapping iova
+Flopster101: mm: filemap: Fix calls to readmap() without NULL checks
+Flopster101: mm: readahead: Add NULL check in read_pages()
+Miguel de Dios: sched: reduce softirq conflicts with RT
+Wei Wang: sched/tune: Increase the cgroup limit to 8
+Sultan Alsawaf: adreno_tz: Fix GPU target frequency calculation for high refresh rates
+Sultan Alsawaf: drm/msm/sde: Don't read and clear VBIF errors upon commit
+Sultan Alsawaf: drm/msm/sde: Skip unneeded register reads when getting write line count
+Sultan Alsawaf: drm/msm/sde: Don't clear dim layers when there aren't any applied
+Sultan Alsawaf: msm: kgsl: Avoid busy waiting for fenced GMU writes
+Sultan Alsawaf: msm: kgsl: Remove unneeded time profiling from ringbuffer submission
+Sultan Alsawaf: drm/msm: Offload commit cleanup onto an unbound worker
+Sultan Alsawaf: drm/msm/sde: Remove redundant write memory barriers from IRQ routines
+Sultan Alsawaf: drm/msm/sde: Consolidate IRQ status reads into IRQ dispatcher
+Sultan Alsawaf: drm/msm/sde: Don't allocate memory dynamically for CRTC atomic check
+Sultan Alsawaf: drm/msm/sde: Don't allocate memory dynamically for plane states
+Sultan Alsawaf: drm/msm/sde: Stub out debug log macros and compile them out
+Danny Lin: drm/msm/sde: Remove register write debug logging.
+Jaewon Kim: BACKPORT: mm/vmscan: count layzfree pages and fix nr_isolated_* mismatch
+Pavankumar Kondeti: sched: walt: Fix stale walt CPU reservation flag
+Connor O'Brien: cpufreq: schedutil: fix check for stale utilization values
+Ziqi Chen: scsi: ufs: Fix imbalanced scsi_block_reqs_cnt caused by ufshcd_hold()
+Stanley Chu: scsi: ufs: fix broken hba->outstanding_tasks
+Ziqi Chen: scsi: ufs: Fix ufshcd_hold dead loop issue if error recovery is handing
+Veerabhadrarao Badiganti: scsi: ufs: Disable irq before turning off clocks in suspend path
+Jaegeuk Kim: scsi: ufs: fix wrong sequence of lrb_in_use and pm
+Leo Liou: scsi: ufs: fix buffer overflow when access descriptor
+Jaegeuk Kim: scsi: ufs: check memory region correctly
+Jaegeuk Kim: scsi: ufs: read length should give full buffer
+Jaewon Kim: page_alloc: fix invalid watermark check on a negative value
+Nitin Rawat: scsi: ufs: Fix back to back clk gate work
+Ram Prakash Gupta: scsi: ufshcd: Fix double release of hba
+Jaegeuk Kim: scsi: ufs: fix missing up_write()
+Leo Liou: scsi: ufs: Fix ufshcd_probe_hba() return value when fails to reinit
+Jaegeuk Kim: scsi: ufs: handle error to avoid kernel panic
+Jaegeuk Kim: scsi: ufs: Fix pm_runtime count in reset flow
+Randall Huang: scsi/ufs: fix off-by-one error when printing err stat
+John Stultz: ANDROID: sched: Fix off-by-one with cpupri MAX_RT_PRIO evaluation
+Patrick Bellasi: cpufreq: schedutil: Fix iowait boost reset
+Colin Ian King: drivers/block/zram/zram_drv.c: fix error return codes not being returned in writeback_store
+Minchan Kim: zram: fix idle/writeback string compare
+Luiz Augusto von Dentz: Bluetooth: L2CAP: Fix not checking l2cap_chan security level
+Archie Pusaka: Bluetooth: Enforce key size of 16 bytes on FIPS level
+Zhang Yi: ext4: don't cache extent during splitting extent
+Weigang He: fbdev: of: display_timing: fix refcount leak in of_get_display_timings()
+Vlastimil Babka: mm, page_alloc, thp: prevent reclaim for __GFP_THISNODE THP allocations
+Luiz Augusto von Dentz: Bluetooth: L2CAP: Fix missing key size check for L2CAP_LE_CONN_REQ
+Frédéric Danis: Bluetooth: l2cap: Check encryption key size on incoming connection
+Johannes Berg: wifi: cfg80211: wext: fix IGTK key ID off-by-one
+Stefan Sørensen: Bluetooth: hci_conn: use mod_delayed_work for active mode timeout
+Xiao Kan: drm: Account property blob allocations to memcg
+Ruipeng Qi: pstore: ram_core: fix incorrect success return when vmap() fails
+Zilin Guan: ext4: fix memory leak in ext4_ext_shift_extents()
+Aboorva Devarajan: cpuidle: Skip governor when only one idle state is available
+Wei Li: pinctrl: single: fix refcount leak in pcs_add_gpio_func()
+Qing Wang: ovl: Fix uninit-value in ovl_fill_real
+Steven Rostedt: tracing: Remove duplicate ENABLE_EVENT_STR and DISABLE_EVENT_STR macros
+Jinliang Zheng: procfs: fix missing RCU protection when reading real_parent in do_task_stat()
+Ondrej Mosnacek: ucount: check for CAP_SYS_RESOURCE using ns_capable_noaudit()
+Zhiyu Zhang: fat: avoid parent link count underflow in rmdir
+Miri Korenblit: wifi: cfg80211: stop NAN and P2P in cfg80211_leave
+Håkon Bugge: PCI: Do not attempt to set ExtTag for VFs
+Mark Brown: regulator: Flag uncontrollable regulators as always_on
+Sai Ritvik Tanksalkar: pstore/ram: fix buffer overflow in persistent_ram_save_old()
+Chen Jinghuang: sched/rt: Skip currently executing CPU in rto_next_cpu()
+Gui-Dong Han: PM: sleep: wakeirq: harden dev_pm_clear_wake_irq() against races
+Chao Yu: f2fs: fix to avoid UAF in f2fs_write_end_io()
+Veerendranath Jakkam: wifi: cfg80211: Fix bitrate calculation overflow for HE rates
+Laveesh Bansal: writeback: fix 100% CPU usage when dirtytime_expire_interval is 0
+Yang Yingliang: driver core: fix potential null-ptr-deref in device_add()
+Jia-Hong Su: Bluetooth: hci_uart: fix null-ptr-deref in hci_uart_write_work
+Weigang He: of: fix reference count leak in of_alias_scan()
+Taeyang Lee: crypto: authencesn - reject too-short AAD (assoclen<8) to match ESP/ESN spec
+Shivani Agarwal: crypto: af_alg - zero initialize memory allocated via sock_kmalloc
+Ye Bin: jbd2: fix the inconsistency between checksum and data in memory for journal sb
+Chao Yu: f2fs: fix to detect recoverable inode during dryrun of find_fsync_dnodes()
+Yongjian Sun: ext4: improve integrity checking in __mb_check_buddy by enhancing order-0 validation
+Kemeng Shi: ext4: remove unused return value of __mb_check_buddy
+Ye Bin: jbd2: avoid bug_on in jbd2_journal_get_create_access() when file system corrupted
+Ye Bin: ext4: fix out-of-bound read in ext4_xattr_inode_dec_ref_all()
+Ye Bin: ext4: introduce ITAIL helper
+Eric Dumazet: wifi: avoid kernel-infoleak from struct iw_point
+Chao Yu: f2fs: fix to avoid updating zero-sized extent in extent cache
+Fedor Pchelkin: ext4: fix string copying in parse_apply_sb_mount_options()
+Jimmy Hu: usb: gadget: udc: fix use-after-free in usb_gadget_state_work
+Lukas Wunner: PCI/PM: Reinstate clearing state_saved in legacy and !PM codepaths
+Byungchul Park: jbd2: use a weaker annotation in journal handling
+Yongjian Sun: ext4: fix incorrect group number assertion in mb_check_buddy
+Karina Yankevich: ext4: xattr: fix null pointer deref in ext4_raw_inode()
+sparkhuang: regulator: core: Protect regulator_supply_alias_list with regulator_list_mutex
+Zhang Yi: ext4: correct the checking of quota files before moving extents
+Eric Whitney: ext4: minor defrag code improvements
+Kees Cook: compiler-gcc.h: Define __SANITIZE_ADDRESS__ under hwaddress sanitizer
+Alexey Nepomnyashih: ext4: add i_data_sem protection in ext4_destroy_inline_data_nolock()
+Alexander Sverdlin: locking/spinlock/debug: Fix data-race in do_raw_write_lock
+Deepanshu Kartikey: ext4: refresh inline data size before write operations
+Owen Gu: usb: uas: fix urb unmapping issue when the uas device is remove during ongoing data transfer
+Vasiliy Kovalev: ovl: fix UAF in ovl_dentry_update_reval by moving dput() in ovl_link_up
+Jiufei Xue: fs: writeback: fix use-after-free in __mark_inode_dirty()
+Desnes Nunes: usb: storage: Fix memory leak in USB bulk transport
+Mikulas Patocka: dm-verity: fix unreliable memory allocation
+Eric Dumazet: sctp: prevent possible shift-out-of-bounds in sctp_transport_update_rto
+Raphael Pinsonneault-Thibeault: Bluetooth: btusb: reorder cleanup in btusb_disconnect to avoid UAF
+Vincent Mailhol: Input: remove third argument of usb_maxpacket()
+Vincent Mailhol: usb: deprecate the third argument of usb_maxpacket()
+Jakub Horký: kconfig/mconf: Initialize the default locale at startup
+Hans de Goede: spi: Try to get ACPI GPIO IRQ earlier
+Chuang Wang: ipv4: route: Prevent rt_bind_exception() from rebinding stale fnhe
+Jakub Acs: mm/ksm: fix flag-dropping behavior in ksm_madvise
+Eric Dumazet: net_sched: remove need_resched() from qdisc_run()
+Ivan Pravdin: Bluetooth: bcsp: receive data only if registered
+Luiz Augusto von Dentz: Bluetooth: SCO: Fix UAF on sco_conn_free
+Eric Dumazet: ipv6: np->rxpmtu race annotation
+William Wu: usb: gadget: f_hid: Fix zero length packet transfer
+Zijun Hu: char: misc: Does not request module for miscdevice with dynamic minor
+Charalampos Mitrodimas: net: ipv6: fix field-spanning memcpy warning in AH output
+Jens Reidel: soc: qcom: smem: Fix endian-unaware access of num_entries
+Yuan Chen: tracing: Fix race condition in kprobe initialization causing NULL pointer dereference
+Jan Kara: vfs: Don't leak disconnected dentries on umount
+Deepanshu Kartikey: ext4: detect invalid INLINE_DATA + EXTENTS flag combination
+Theodore Ts'o: ext4: avoid potential buffer over-read in parse_apply_sb_mount_options()
+Rafael J. Wysocki: Revert "cpuidle: menu: Avoid discarding useful information"
+Alexey Simakov: sctp: avoid NULL dereference when chunk data buffer is missing
+Huang Ying: arm64, mm: avoid always making PTE dirty in pte_mkwrite()
+Xichao Zhao: exec: Fix incorrect type for ret
+gaoxiang17: pid: Add a judgment for ns null in pid_nr_ns
+Ahmet Eray Karadag: ext4: guard against EA inode refcount underflow in xattr update
+Ojaswin Mujoo: ext4: correctly handle queries for metadata mappings
+Yongjian Sun: ext4: increase i_disksize to offset + len in ext4_update_disksize_before_punch()
+Rex Chen: mmc: core: SPI mode remove cmd7
+Eric Biggers: sctp: Fix MAC comparison to be constant-time
+Kuniyuki Iwashima: tcp: Don't call reqsk_fastopen_remove() in tcp_conn_request().
+Bartosz Golaszewski: pinctrl: check the return value of pinmux_ops::get_function_name()
+Zhen Ni: Input: uinput - zero-initialize uinput_ff_upload_compat to avoid info leak
+Yang Shi: mm: hugetlb: avoid soft lockup when mprotect to large memory area
+Hans de Goede: iio: consumers: Fix offset handling in iio_convert_raw_to_processed()
+William Wu: usb: gadget: configfs: Correctly set use_os_string at bind
+Eric Dumazet: tcp: fix __tcp_close() to only send RST when required
+Qianfeng Rong: block: use int to store blk_stack_limits() return value
+Li Nan: blk-mq: check kobject state_in_sysfs before deleting in blk_mq_unregister_hctx
+Kuniyuki Iwashima: udp: Fix memory accounting leak.
+Jann Horn: mm/khugepaged: fix ->anon_vma race
+Jinjiang Tu: mm/hugetlb: fix folio is still mapped when deleted
+Miaohe Lin: mm/memory-failure: fix VM_BUG_ON_PAGE(PagePoisoned(page)) when unpoison memory
+Wei Yang: mm/khugepaged: fix the address passed to notifier on testing young
+Kees Cook: randstruct: gcc-plugin: Fix attribute addition
+Kees Cook: randstruct: gcc-plugin: Remove bogus void member
+Qingfang Deng: ppp: fix memory leak in pad_compress_skb
+Fabian Bläse: icmp: fix icmp_ndo_send address translation for reply direction
+Kuniyuki Iwashima: Bluetooth: Fix use-after-free in l2cap_sock_cleanup_listen()
+Phil Sutter: netfilter: conntrack: helper: Replace -EEXIST by -EBUSY
+backslashxx: f2fs: adapt to this kernel, f2fs_msg -> f2fs_warn
+Luiz Augusto von Dentz: Bluetooth: hci_event: Detect if HCI_EV_NUM_COMP_PKTS is unbalanced
+Oscar Maes: net: ipv4: fix regression in local-broadcast routes
+Dmitry Antipov: Bluetooth: fix use-after-free in device_for_each_child()
+Chao Yu: f2fs: fix to avoid out-of-boundary access in dnode page
+Baokun Li: jbd2: prevent softlockup in jbd2_log_do_checkpoint()
+Ojaswin Mujoo: ext4: fix reserved gdt blocks handling in fsmap
+Ojaswin Mujoo: ext4: fix fsmap end of range reporting with bigalloc
+Andreas Dilger: ext4: check fast symlink for ea_inode correctly
+Theodore Ts'o: ext4: do not BUG when INLINE_DATA_FL lacks system.data xattr
+Oscar Maes: net: ipv4: fix incorrect MTU in broadcast routes
+Johannes Berg: wifi: cfg80211: reject HTC bit for management frames
+Kees Cook: arm64: Handle KCOV __init vs inline mismatches
+Sasha Levin: fs: Prevent file descriptor table allocations exceeding INT_MAX
+Fedor Pchelkin: netlink: avoid infinite retry looping in netlink_unicast()
+Tao Xue: usb: gadget : fix use-after-free in composite_dev_cleanup()
+Quang Le: net/packet: fix a race in packet_set_ring() and packet_notifier()
+Thomas Gleixner: perf/core: Prevent VMA split of buffer mappings
+Thomas Gleixner: perf/core: Exit early on perf_mmap() fail
+Thomas Gleixner: perf/core: Don't leak AUX buffer refcount on allocation failure
+Eric Dumazet: ipv6: reject malicious packets in ipv6_gso_segment()
+Chao Yu: f2fs: fix to avoid out-of-boundary access in devs.path
+William Liu: net/sched: Return NULL when htb_lookup_leaf encounters an empty rbtree
+Dong Chenchen: net: vlan: fix VLAN 0 refcount imbalance of toggling filtering during runtime
+Luiz Augusto von Dentz: Bluetooth: L2CAP: Fix attempting to adjust outgoing MTU
+Luiz Augusto von Dentz: Bluetooth: SMP: Fix using HCI_ERROR_REMOTE_USER_TERM on timeout
+Luiz Augusto von Dentz: Bluetooth: SMP: If an unallowed command is received consider it a failure
+Kuniyuki Iwashima: Bluetooth: Fix null-ptr-deref in l2cap_sock_resume_cb()
+Dan Carpenter: dmaengine: nbpfaxi: Fix memory corruption in probe()
+Benjamin Tissoires: HID: core: do not bypass hid_hw_raw_request
+Benjamin Tissoires: HID: core: ensure __hid_request reserves the report ID as the first byte
+Benjamin Tissoires: HID: core: ensure the allocated report buffer can contain the reserved report ID
+Xinyu Liu: usb: gadget: configfs: Fix OOB read on empty string write
+Marek Szyprowski: dma-mapping: add generic helpers for mapping sgtable objects
+Christian König: dma-buf: fix timeout handling in dma_resv_wait_timeout v2
+Kuniyuki Iwashima: netlink: Fix rmem check in netlink_broadcast_deliver().
+Jakub Kicinski: netlink: make sure we allow at least one dump skb
+Kuniyuki Iwashima: netlink: Fix wraparounds of sk->sk_rmem_alloc.
+Eric W. Biederman: proc: Clear the pieces of proc_inode that proc_evict_inode cares about
+Dev Jain: arm64: Restrict pagetable teardown to avoid false warning
+Frédéric Danis: Bluetooth: L2CAP: Fix L2CAP MTU negotiation
+Kees Cook: ovl: Check for NULL d_inode() in ovl_dentry_upper()
+Andy Shevchenko: usb: Add checks for snprintf() calls in usb_alloc_dev()
+Peng Fan: mailbox: Not protect module_put with spin_lock_irqsave
+backslashxx: f2fs: adapt to this kernel, f2fs_msg -> f2fs_warn
+Tengda Wu: arm64/ptrace: Fix stack-out-of-bounds read in regs_get_kernel_stack_nth()
+Jeongjun Park: jbd2: fix data-race and null-ptr-deref in jbd2_journal_dirty_metadata()
+Gavin Guo: mm/huge_memory: fix dereferencing invalid pmd migration entry
+Stephen Smalley: selinux: fix selinux_xfrm_alloc_user() to set correct ctx_len
+Eric Dumazet: tcp: always seek for minimal rtt in tcp_rcv_rtt_update()
+Viresh Kumar: cpufreq: Force sync policy boost with global boost on sysfs update
+Jinliang Zheng: mm: fix ratelimit_pages update error in dirty_ratio_handler()
+Jaegeuk Kim: f2fs: prevent kernel warning due to negative i_nlink from corrupted image
+Jan Kara: ext4: fix calculation of credits for extent tree modification
+Thadeu Lima de Souza Cascardo: ext4: inline: fix len overflow in ext4_prepare_inline_data
+Zijun Hu: configfs: Do not override creating attribute file failure in populate_attrs()
+Zijun Hu: fs/filesystems: Fix potential unsigned integer underflow in fs_name()
+Al Viro: do_change_type(): refuse to operate on unmounted/not ours mounts
+Zhiguo Niu: f2fs: fix to correct check conditions in f2fs_cross_rename
+Zhiguo Niu: f2fs: use d_inode(dentry) cleanup dentry->d_inode
+Chao Yu: f2fs: fix to do sanity check on sbi->total_valid_block_count
+Qing Wang: perf/core: Fix broken throttling when max_samples_per_tick=1
+Christian Brauner: coredump: fix error handling for replace_fd()
+Tianyang Zhang: mm/page_alloc.c: avoid infinite retries caused by cpuset race
+Al Viro: __legitimize_mnt(): check for MNT_SYNC_UMOUNT should be under mount_lock
+Valentin Caron: pinctrl: devicetree: do not goto err when probing hogs in pinctrl_dt_to_map
+Rafael J. Wysocki: cpuidle: menu: Avoid discarding useful information
+Eric Dumazet: posix-timers: Add cond_resched() to posix_timer_add() search loop
+Mikulas Patocka: dm: restrict dm device size to 2^63-512 bytes
+Seyediman Seyedarab: kbuild: fix argument parsing in scripts/config
+Christian Göttsche: ext4: reorder capability check last
+Ian Rogers: tools/build: Don't pass test log files to linker
+Jing Su: dql: Fix dql->limit value when reset.
+Daniel Gomez: kconfig: merge_config: use an empty file as initfile
+gaoxu: cgroup: Fix compilation issue due to cgroup_mutex not being exported
+Marek Szyprowski: dma-mapping: avoid potential unused data compilation warning
+Al Viro: do_umount(): add missing barrier before refcount checks in sync case
+Dmitry Antipov: module: ensure that kobject_put() is safe for module type kobjects
+Xiang wangx: irqchip/gic-v2m: Add const to of_device_id
+Cong Wang: sch_htb: make htb_qlen_notify() idempotent
+Adrian Hunter: mmc: sdhci: Do not lock spinlock around mmc_gpio_get_ro()
+Acs, Jakub: ext4: fix OOB read when checking dotdot dir
+Nathan Chancellor: kbuild: Add '-fno-builtin-wcslen'
+Arseniy Krasnov: Bluetooth: hci_uart: Fix another race during initialization
+Ma Ke: PCI: Fix reference leak in pci_alloc_child_bus()
+Zijun Hu: of/irq: Fix device node refcount leakages in of_irq_init()
+Zijun Hu: of/irq: Fix device node refcount leakage in API irq_of_parse_and_map()
+Ricardo Cañuelo Navarro: sctp: detect and prevent references to a freed transport in sendmsg
+Mathieu Desnoyers: mm: add missing release barrier on PGDAT_RECLAIM_LOCKED unlock
+Jan Kara: jbd2: remove wrong sb->s_sequence check
+Artem Sadovnikov: ext4: fix off-by-one error in do_split
+Abhinav Kumar: drm: allow encoder mode_set even when connectors change for crtc
+Arseniy Krasnov: Bluetooth: hci_uart: fix race during initialization
+Bhupesh: ext4: ignore xattrs past end
+Ojaswin Mujoo: ext4: protect ext4_release_dquot against freezing
+Mark Rutland: perf: arm_pmu: Don't disable counter in armpmu_add()
+Arnaud Lecomte: net: ppp: Add bound checking for skb data on ppp_sync_txmung
+Tengda Wu: tracing: Fix use-after-free in print_graph_function_flags during tracer switching
+Fernando Fernandez Mancera: ipv6: fix omitted netlink attributes when using RTEXT_FILTER_SKIP_STATS
+Debin Zhu: netlabel: Fix NULL pointer exception caused by CALIPSO on IPv4 sockets
+Shrikanth Hegde: sched/deadline: Use online cpus for validating runtime
+Bart Van Assche: fs/procfs: fix the comment above proc_pid_wchan()
+Tanya Agarwal: lib: 842: Improve error handling in sw842_compress()
+Sebastian Andrzej Siewior: lockdep: Don't disable interrupts on RT in disable_irq_nosync_lockdep.*()
+Jie Zhan: cpufreq: governor: Fix negative 'idle_time' handling in dbs_update()
+Maxim Mikityanskiy: netfilter: socket: Lookup orig tuple for IPv6 SNAT
+Lin Ma: net/neighbor: add missing policy for NDTPA_QUEUE_LENBYTES
+Dan Carpenter: Bluetooth: Fix error code in chan_alloc_skb_cb()
+Ming Lei: block: fix 'kmem_cache of name 'bio-108' already exists'
+Yu-Chun Lin: sctp: Fix undefined behavior in left shift operation
+Cong Wang: net_sched: Prevent creation of classes with TC_H_ROOT
+Matthieu Baerts (NGI0): sctp: sysctl: auth_enable: avoid using current->nsproxy
+Matthieu Baerts (NGI0): sctp: sysctl: cookie_hmac_alg: avoid using current->nsproxy
+Magali Lemes: Revert "sctp: sysctl: auth_enable: avoid using current->nsproxy"
+Magali Lemes: Revert "sctp: sysctl: cookie_hmac_alg: avoid using current->nsproxy"
+Xinghuo Chen: hwmon: fix a NULL vs IS_ERR_OR_NULL() check in xgene_hwmon_probe()
+Eric Dumazet: llc: do not use skb_get() before dev_queue_xmit()
+Hao Zhang: mm/page_alloc: fix uninitialized variable
+Vitaliy Shevtsov: wifi: nl80211: reject cooked mode if it is set along with other flags
+Nikita Zhandarovich: wifi: cfg80211: regulatory: improve invalid hints checking
+Rob Herring (Arm): Revert "of: reserved-memory: Fix using wrong number of cells to get property 'alignment'"
+Christian Brauner: acct: perform last write from workqueue
+Yang Yang: kernel/acct.c: use dedicated helper to access rlimit values
+Hui Su: kernel/acct.c: use #elif instead of #end and #elif
+Quang Le: pfifo_tail_enqueue: Drop new packet when sch->limit == 0
+Thomas Gleixner: sched/core: Prevent rescheduling when interrupts are disabled
+Kan Liang: perf/core: Fix low freq setting via IOC_PERIOD
+Nikolay Kuratov: ftrace: Avoid potential division by zero in function_stat_show()
+Philo Lu: ipvs: Always clear ipvs_property flag in skb_scrub_packet()
+Christian Brauner: acct: block access to kernel internal filesystems
+Ignat Korchagin: crypto: testmgr - some more fixes to RSA test vectors
+Ignat Korchagin: crypto: testmgr - populate RSA CRT parameters in RSA test vectors
+lei he: crypto: testmgr - fix version number of RSA tests
+Lei He: crypto: testmgr - Fix wrong test case of RSA
+Lei He: crypto: testmgr - fix wrong key length for pkcs1pad
+Zijun Hu: driver core: bus: Fix double free in driver API bus_register()
+Eric Dumazet: ndisc: extend RCU protection in ndisc_send_skb()
+Eric Dumazet: arp: use RCU protection in arp_xmit()
+Li Zetao: neighbour: delete redundant judgment statements
+Eric Dumazet: ndisc: use RCU protection in ndisc_alloc_skb()
+Eric Dumazet: ipv6: use RCU protection in ip6_default_advmss()
+Eric Dumazet: ipv4: use RCU protection in inet_select_addr()
+Eric Dumazet: ipv4: use RCU protection in rt_is_expired()
+Eric Dumazet: net: add dev_net_rcu() helper
+Jiri Pirko: net: treat possible_net_t net pointer as an RCU one and add read_pnet_rcu()
+Radu Rendec: arm64: cacheinfo: Avoid out-of-bounds write to cacheinfo array
+Eric Dumazet: vrf: use RCU protection in l3mdev_l3_out()
+Eric Dumazet: ndisc: ndisc_send_redirect() must use dev_get_by_index_rcu()
+Charles Han: HID: multitouch: Add NULL check in mt_input_configured
+Thomas Weißschuh: ptp: Ensure info->enable callback is always set
+Zijun Hu: of: reserved-memory: Fix using wrong number of cells to get property 'alignment'
+Zijun Hu: of: Fix of_find_node_opts_by_path() handling of alias+path+options
+Fedor Pchelkin: Bluetooth: L2CAP: handle NULL sock pointer in l2cap_sock_alloc
+Kuan-Wei Chiu: printk: Fix signed integer overflow when defining LOG_BUF_LEN_MAX
+Suleiman Souhlal: sched: Don't try to catch up excess steal time.
+Wentao Liang: PM: hibernate: Add error handling for syscore_suspend()
+Joe Hattori: regulator: of: Implement the unwind path of of_regulator_match()
+Kees Cook: overflow: Allow mixed type arguments
+Keith Busch: overflow: Correct check_shl_overflow() comment
+Kees Cook: overflow: Add __must_check attribute to check_*() helpers
+Ron Economos: Partial revert of xhci: use pm_ptr() instead #ifdef for CONFIG_PM conditionals
+Arnd Bergmann: xhci: use pm_ptr() instead of #ifdef for CONFIG_PM conditionals
+Wang Liang: net: fix data-races around sk->sk_forward_alloc
+Eric Dumazet: ipv6: avoid possible NULL deref in rt6_uncached_list_flush_dev()
+Rik van Riel: fs/proc: fix softlockup in __read_vmcore (part 2)
+Oleg Nesterov: poll_wait: add mb() to fix theoretical race between waitqueue_active() and .poll()
+Matthieu Baerts (NGI0): sctp: sysctl: rto_min/max: avoid using current->nsproxy
+Zijun Hu: phy: core: Fix that API devm_of_phy_provider_unregister() fails to unregister the phy provider
+Vinod Koul: phy: core: fix code style in devm_of_phy_provider_unregister
+Akash M: usb: gadget: f_fs: Remove WARN_ON in functionfs_bind
+Ma Ke: usb: fix reference leak in usb_new_device()
+Matthieu Baerts (NGI0): sctp: sysctl: auth_enable: avoid using current->nsproxy
+Matthieu Baerts (NGI0): sctp: sysctl: cookie_hmac_alg: avoid using current->nsproxy
+Zhongqiu Duan: tcp/dccp: allow a connection when sk_max_ack_backlog is zero
+Jason Xing: tcp/dccp: complete lockless accesses to sk->sk_max_ack_backlog
+Antonio Pastor: net: 802: LLC+SNAP OID:PID lookup on start of skb data
+Zhang Yi: jbd2: flush filesystem device before updating tail sequence
+Seiji Nishikawa: mm: vmscan: account for free pages to prevent infinite Loop in throttle_direct_reclaim()
+Nikolay Kuratov: net/sctp: Prevent autoclose integer overflow in sctp_association_init()
+Masahiro Yamada: modpost: fix the missed iteration for the max bit in do_input()
+Masahiro Yamada: modpost: fix input MODULE_DEVICE_TABLE() built for 64-bit on 32-bit host
+Uros Bizjak: irqchip/gic: Correct declaration of *percpu_base pointer in union gic_base
+Eric Dumazet: af_packet: fix vlan_get_protocol_dgram() vs MSG_PEEK
+Eric Dumazet: af_packet: fix vlan_get_tci() vs MSG_PEEK
+Antonio Pastor: net: llc: reset skb->transport_header
+Thiébaud Weksteen: selinux: ignore unknown extended permissions
+Christian Göttsche: tracing: Constify string literal data member in struct trace_event_call
+Mark Brown: regmap: Use correct format specifier for logging range errors
+Zijun Hu: phy: core: Fix that API devm_phy_destroy() fails to destroy the phy
+Zijun Hu: phy: core: Fix that API devm_phy_put() fails to release the phy
+Zijun Hu: phy: core: Fix an OF node refcount leakage in of_phy_provider_lookup()
+Zijun Hu: phy: core: Fix an OF node refcount leakage in _of_phy_get()
+Zijun Hu: of/irq: Fix using uninitialized variable @addr_len in API of_irq_parse_one()
+Kairui Song: zram: refuse to use zero sized block device as backing device
+Thomas Gleixner: modpost: Add .irqentry.text to OTHER_SECTIONS
+Keith Busch: BACKPORT: PCI: Add 'reset_subordinate' to reset hierarchy below bridge
+Mukesh Ojha: leds: class: Protect brightness_show() with led_cdev->led_access mutex
+Uros Bizjak: tracing: Use atomic64_inc_return() in trace_clock_counter()
+Breno Leitao: netpoll: Use rcu_access_pointer() in __netpoll_setup
+Ignat Korchagin: net: inet6: do not leave a dangling sk pointer in inet6_create()
+Ignat Korchagin: net: inet: do not leave a dangling sk pointer in inet_create()
+Ignat Korchagin: Bluetooth: L2CAP: do not leave dangling sk pointer on error in l2cap_sock_create()
+Ignat Korchagin: af_packet: avoid erroring out after sock_init_data() in packet_create()
+Cosmin Tanislav: regmap: detach regmap from dev on regmap_exit
+Kuan-Wei Chiu: tracing: Fix cmp_entries_dup() to respect sort() comparison rules
+Yuan Can: dm thin: Add missing destroy_work_on_stack()
+Alexandru Ardelean: util_macros.h: fix/rework find_closest() macros
+guoweikang: ftrace: Fix regression with module command in stack_trace_filter
+Vasiliy Kovalev: ovl: Filter invalid inodes with missing lookup function
+Masahiro Yamada: modpost: remove incorrect code in do_eisa_entry()
+Christoph Hellwig: block: return unsigned int from bdev_io_min
+Yongliang Gao: rtc: check if __rtc_read_time was successful in rtc_timer_do_work()
+Bjorn Andersson: rpmsg: glink: Propagate TX failures in intentless mode as well
+Bartosz Golaszewski: lib: string_helpers: silence snprintf() output truncation warning
+Muchun Song: block: fix ordering between checking BLK_MQ_S_STOPPED request adding
+Stanislaw Gruszka: spi: Fix acpi deferred irq probe
+Andrej Shadura: Bluetooth: Fix type of len in rfcomm_sock_getsockopt{,_old}()
+Nicolas Bouchinet: tty: ldsic: fix tty_ldisc_autoload sysctl's proc_handler
+Lukas Wunner: PCI: Fix use-after-free of slot->bus on hot remove
+Theodore Ts'o: ext4: fix FS_IOC_GETFSMAP handling
+Jeongjun Park: ext4: supress data-race warnings in ext4_free_inodes_{count,set}()
+Bart Van Assche: power: supply: core: Remove might_sleep() from power_supply_put()
+Breno Leitao: netpoll: Use rcu_access_pointer() in netpoll_poll_lock
+Mingwei Zheng: net: rfkill: gpio: Add check for clk_enable()
+Andy Shevchenko: drm/mm: Mark drm_mm_interval_tree*() functions with __maybe_unused
+Miguel Ojeda: time: Fix references to _msecs_to_jiffies() handling of values
+Aleksandr Mishin: acpi/arm64: Adjust error handling procedure in gtdt_parse_timer_block()
+David Disseldorp: initramfs: avoid filename buffer overrun
+Chris Down: kbuild: Use uname for LINUX_COMPILE_HOST detection
+Aurelien Jarno: Revert "mmc: dw_mmc: Fix IDMAC operation with pages bigger than 4K"
+Jakub Kicinski: netlink: terminate outstanding dump on socket close
+Nikolay Aleksandrov: net: bridge: xmit: make sure we have at least eth header len bytes
+Qi Xi: fs/proc: fix compile warning about variable 'vmcore_mmap_ops'
+Ming-Hung Tsai: dm cache: fix potential out-of-bounds access on the first resume
+Ming-Hung Tsai: dm cache: optimize dirty bit checking with find_next_bit when resizing
+Ming-Hung Tsai: dm cache: fix out-of-bounds access to the dirty bitset when resizing
+Ming-Hung Tsai: dm cache: correct the number of origin blocks to match the target length
+Xin Long: sctp: properly validate chunk size in sctp_sf_ootb()
+Chen Ridong: security/keys: fix slab-out-of-bounds in key_task_permission
+Lvyana-ren: devfreq: fix double list_del on governor init failure
+Lvyana-ren: devfreq: fix double free after registered device cleanup
+Michael Bestas: power: reset: Force a warm reboot when in panic
+Oleg Perelet: msm: kgsl: increase HFI timeout
+Abhijeet Dharmapurikar: thermal: limits-dcvs: Switch to non deferrable work
+Jordan Crouse: UPSTREAM: drivers: soc: qcom: Fix per_cpu declaration of pending_ipi
+Can Guo: block: pm: Fix possible unbalanced nr_pending
+Andrzej Perczak: qcacld: Fix uninitalized spinlock usage
+jonghyun26.kim: power_supply: Fix unbalanced the power supplies
+Demon000: msm: vidc: Fix iteration over vote data
+Jean Xiao: msm:vidc: Fix NULL pointer when DEBUG_FS is gone
+zhangh12: ASoC: dpcm: prevent snd_soc_dpcm use after free
+Gaurav Jindal: msm: camera: isp: Do not enable the ppi hw twice
+Anil Kumar Kanakanti: msm: camera: cci: Fix logic to update cci clk freq
+Aniket Randive: Serial: msm_geni_serial: Use correct condition for device suspend check
+JohnnLee: serial: msm_geni_serial: Fix console log false start issue
+Christoph Hellwig: fs: explicitly unregister per-superblock BDIs
+Ashok Vuyyuru: msm: ipa3: Fix to use paired PM operation for IPA
+Bojun Pan: msm: ipa: Fix the force_coals command stuck issue on AP suspend
+Ashok Vuyyuru: msm: ipa3: Fix to avoid gsi/sys len stats mismatch
+Shachar Raindel: f2fs: Fix deadlock between f2fs_quota_sync and block_operation
+Tan Nayir: ASoC: ops: Fix the bounds checking in snd_soc_put_volsw_sx and snd_soc_put_xr_sx
+chenqiwu: ANDROID: drivers base/arch_topology: avoid a stuck risk when cpufreq policy free
+Arun Prakash: soc: qcom: smp2p: keeping inbound entry on freeze
+Subash Abhinov Kasiviswanathan: net: qualcomm: rmnet: Fix incorrect allocation flag in receive path
+Taehee Yoo: net: rmnet: fix lower interface leak
+Colin Ian King: net: qualcomm: rmnet: move null check on dev before dereferecing it
+Sultan Alsawaf: ASoC: dsp: q6afe: Fix uninitialized th_vi_v_vali variable usage
+Sultan Alsawaf: ASoC: dsp: voice_mhi: Fix uninitialized variable usage
+Sultan Alsawaf: ASoC: codecs: Fix uninitialized variable usage
+Sultan Alsawaf: qcacld-3.0: Fix uninitialized tsf_op_resp usage on error
+Sultan Alsawaf: qcacld-3.0: Fix uninitialized sessionId usage on error
+Aditya Bavanari: dsp: Fix improper mutex unlock in afe close
+Pranav Vashi: ASoC: soc-dapm: Add null widget check
+Sultan Alsawaf: msm: kgsl: Don't try to wait for fences that have been signaled
+YiHo Cheng: drivers: thermal: lmh_dcvs: Correct limits initial value
+Manaf Meethalavalappu Pallikunhi: drivers: thermal: Ignore spurious BCL interrupts whenever BCL is in polling
+Sultan Alsawaf: soc: qcom: watchdog_v2: Fix memory leaks when memory_dump_v2 isn't built
+myfluxi: msm: kgsl: Report correct GPU frequency in sysfs
+Chris Lew: soc: qcom: smp2p: Add memory barrier for irq_pending
+Chris Lew: soc: qcom: smp2p: Add proper retrigger detection
+Linus Torvalds: proc: fix missing final NUL in get_mm_cmdline() rewrite
+Kyle Lin: clk: qcom: osm: avoid freq run over max_freq
+Woody Lin: led-class: Fix a led-class de-init bug
+Venkata Manasa Kakarla: msm_serial_hs: Fix race between mod_timer and del_timer calls
+Sudeep Holla: FROMLIST: cpu: fix cache warnings when resuming from deep suspend
+Arian: cpufreq: Ensure the minimal frequency is lower than the maximal frequency
+AnymoreProject: BACKPORT: SuSFS 2.4.0
+Matthew Wilcox: fs: Convert namespace IDAs to new API
+Matthew Wilcox: fs: Convert unnamed_dev_ida to new API
+Matthew Wilcox: ida: Lock the IDA in ida_destroy
+Alexey Dobriyan: proc: less memory for /proc/*/map_files readdir
+Luigi Semenzato: mm: smaps: split PSS into components
+sidex15: fs/task_mmu: add pkeys header
+Michael Ellerman: mm/pkeys: Add an empty arch_pkeys_enabled()
+Michael Ellerman: mm/pkeys, powerpc, x86: Provide an empty vma_pkey() in linux/pkeys.h
+Vlastimil Babka: mm: /proc/pid/smaps_rollup: convert to single value seq_file
+Vlastimil Babka: mm: /proc/pid/smaps: factor out common stats printing
+Vlastimil Babka: mm: /proc/pid/smaps: factor out mem stats gathering
+Vlastimil Babka: mm: /proc/pid/*maps remove is_pid and related wrappers
+Andrei Vagin: procfs: add seq_put_hex_ll to speed up /proc/pid/maps
+Andrei Vagin: proc: add seq_put_decimal_ull_width to speed up /proc/pid/smaps
+chiteroman: BACKPORT: fs: path_umount for KernelSu
+Selfmuser: seccomp: Add filter_count field for KernelSU
+backslashxx: BACKPORT: fs/namespace.c path_umount [5.10.9]
