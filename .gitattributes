@@ -1,4 +1,0 @@
-* text=auto eol=lf
-*.patch -text
-*.svg text
-*.png binary
